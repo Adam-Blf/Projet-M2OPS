@@ -40,3 +40,16 @@ def test_purge_jsonl(tmp_path):
     restant = f.read_text().splitlines()
     assert json.loads(restant[0])["n"] == 2
     assert restant[1] == "ligne cassee"
+
+
+def test_purge_rapports_garde_les_recents(tmp_path):
+    from src.purge import purge_reports
+
+    d = tmp_path / "rapports"
+    d.mkdir()
+    for name in ("qualite-2026-08-01.md", "qualite-2026-08-01.json", "qualite-2026-11-27.md",
+                 "autre.md"):
+        (d / name).write_text("x")
+    removed = purge_reports(tmp_path, date(2026, 9, 1))
+    assert removed == ["qualite-2026-08-01.json", "qualite-2026-08-01.md"]
+    assert sorted(p.name for p in d.iterdir()) == ["autre.md", "qualite-2026-11-27.md"]

@@ -3,7 +3,10 @@
 Supprime :
   - les articles de `articles_bruts` collectes il y a plus de N jours ;
   - les dossiers data/raw/AAAA-MM-JJ plus anciens que N jours ;
-  - les lignes des journaux data/logs/*.jsonl plus anciennes que N jours.
+  - les lignes des journaux data/logs/*.jsonl plus anciennes que N jours ;
+  - les rapports de qualite data/rapports/qualite-AAAA-MM-JJ.* de plus de 90 jours
+    (REPORT_RETENTION_DAYS) : ils sont petits et servent a comparer les mois entre eux.
+Les articles propres et les rejets partent avec leurs articles bruts (ON DELETE CASCADE).
 
 Exemples :
     python -m src.purge
@@ -23,6 +26,8 @@ from src import storage
 from src.utils import PARIS, atomic_write_bytes, data_dir, log, now_utc
 
 _DAY_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_REPORT = re.compile(r"^qualite-(\d{4}-\d{2}-\d{2})\.(md|json)$")
+REPORT_RETENTION_DAYS = int(os.environ.get("REPORT_RETENTION_DAYS", "90"))
 
 
 def purge_raw(root: Path, cutoff: date, dry_run: bool = False) -> list[str]:
@@ -38,6 +43,21 @@ def purge_raw(root: Path, cutoff: date, dry_run: bool = False) -> list[str]:
             if not dry_run:
                 shutil.rmtree(d)
             removed.append(d.name)
+    return removed
+
+
+def purge_reports(root: Path, cutoff: date, dry_run: bool = False) -> list[str]:
+    """Supprime les rapports de qualite dont la date est strictement anterieure a `cutoff`."""
+    folder = root / "rapports"
+    removed = []
+    if not folder.is_dir():
+        return removed
+    for f in sorted(folder.iterdir()):
+        m = _REPORT.match(f.name)
+        if m and date.fromisoformat(m.group(1)) < cutoff:
+            if not dry_run:
+                f.unlink()
+            removed.append(f.name)
     return removed
 
 
@@ -92,6 +112,9 @@ def main(argv=None) -> int:
 
     try:
         raw_days = purge_raw(root, cutoff_day, args.dry_run)
+        reports = purge_reports(
+            root, now.astimezone(PARIS).date() - timedelta(days=REPORT_RETENTION_DAYS), args.dry_run
+        )
         log_lines = {
             p.name: purge_jsonl(p, cutoff_dt, args.dry_run)
             for p in sorted((root / "logs").glob("*.jsonl"))
@@ -106,6 +129,7 @@ def main(argv=None) -> int:
         dry_run=args.dry_run,
         articles_supprimes=articles,
         dossiers_bruts_supprimes=raw_days,
+        rapports_supprimes=reports,
         lignes_journal_supprimees=log_lines,
     )
     return 0
