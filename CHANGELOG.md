@@ -1,0 +1,31 @@
+# Changelog
+
+Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
+
+## [0.3.0] - 2026-11-28 - TD 3 complete
+
+### Ajoute
+- Schema versionne : `migrations/NNN_*.sql`, `src/migrate.py`, table `schema_migrations`.
+- Table `sources` : derniere reussite, echecs consecutifs, ETag, mise en sommeil au 3e echec,
+  reveil manuel (`python -m src.sources_state --reveiller NOM`).
+- Sources de secours : URL de secours par titre, editions departementales activees si une
+  principale dort.
+- `sources.csv` refait : 190 sources, 101 departements, tout l'eventail politique, colonnes
+  `departements`, `media`, `orientation`, `role`, `acces_secours`.
+- `scripts/verifier_sources.py` : verification HTTP, robots.txt et items de chaque flux.
+- Tests : source en panne (serveur local 503), zero doublon et migrations contre PostgreSQL.
+- `docs/donnees.md` (contrat et dictionnaire), `docs/qualite.md` (dix pollueurs reels).
+
+### Modifie
+- Collecte toutes les 30 min, toutes les sources (Terraform `collect_schedule`, `sources`).
+- CI : service PostgreSQL pour les tests base.
+
+### Corrige
+- `robots.txt` demande dans le schema du flux (et non toujours en https).
+- Cache `robots.txt` : `hote:port` remplace par un nom de fichier valide sous Windows.
+
+## [0.2.0] - 2026-11-20 - TD 3 V1 (Emilien)
+- Collecte quotidienne, purge J+7, deploiement k3s par Terraform, Grafana, CI ghcr.io.
+
+## [0.1.0] - 2026-11-13 - TD 1 et TD 2
+- Cadrage, architecture, sources, socle conteneurs et CI.

@@ -1,4 +1,4 @@
-# Les deux taches planifiees : collecte (7 h) et purge (7 h 30), heure de Paris.
+# Les deux taches planifiees : collecte (toutes les 30 min) et purge (7 h 30), heure de Paris.
 # Meme image, meme securite, memes volumes : un seul bloc decrit les deux (for_each),
 # seules les valeurs de local.jobs changent.
 #
@@ -11,7 +11,7 @@ locals {
       schedule = var.collect_schedule
       args     = concat(["python", "-m", "src.collect"], flatten([for s in var.sources : ["--source", s]]))
       env      = {}
-      deadline = 600 # collecte bloquee -> arretee apres 10 min
+      deadline = 1200 # 190 sources en ~70 s ; une collecte bloquee est arretee apres 20 min
       memory   = "256Mi"
     }
     purge = {

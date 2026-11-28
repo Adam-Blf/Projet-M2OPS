@@ -62,9 +62,9 @@ variable "timezone" {
 }
 
 variable "collect_schedule" {
-  description = "Heure de la collecte (format cron, heure de Paris)"
+  description = "Frequence de la collecte (format cron, heure de Paris) : toutes les 30 min (TD 3)"
   type        = string
-  default     = "0 7 * * *"
+  default     = "*/30 * * * *"
 }
 
 variable "purge_schedule" {
@@ -80,9 +80,9 @@ variable "retention_days" {
 }
 
 variable "sources" {
-  description = "Noms des sources collectees (colonne nom de sources.csv)"
+  description = "Noms des sources a collecter (colonne nom de sources.csv) ; liste vide = toutes les sources principales, et leurs secours si besoin"
   type        = list(string)
-  default     = ["Le Monde", "La Croix", "Le Dauphine Libere", "France 3 Bretagne", "Midi Libre"]
+  default     = []
 }
 
 # --- Grafana ----------------------------------------------------------------

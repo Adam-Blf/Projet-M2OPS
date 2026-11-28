@@ -129,7 +129,26 @@ Prometheus, Grafana et Loki.
 Le détail des flux, des volumes et de l'hébergage de chaque brique est dans
 [docs/architecture.md](docs/architecture.md).
 
-## TD 3 - Collecte quotidienne et purge à J+7 (V1, branche `dev_emilien`)
+## TD 3 - Collecte toutes les 30 min, état des sources, purge à J+7
+
+Complété le 2026-11-28 (branche `td3/sources-sommeil`, sur la V1 d'Emilien) :
+
+- **schéma versionné** : `migrations/001_articles_bruts.sql`, `002_sources.sql`, appliqués par
+  `src/migrate.py` (table `schema_migrations`, verrou PostgreSQL) ;
+- **table `sources`** : dernière réussite, échecs consécutifs, ETag, mise en sommeil au 3e
+  échec (`src/sources_state.py`), réveil manuel `python -m src.sources_state --reveiller NOM` ;
+- **sources de secours** : URL de secours du même titre, et éditions départementales activées
+  si une principale dort ;
+- **toutes les sources, toutes les 30 min** (`collect_schedule = "*/30 * * * *"`, `sources = []`) ;
+- **tests** : source en panne (vrai serveur HTTP local en 503), deux passages zéro doublon et
+  migrations idempotentes contre un vrai PostgreSQL (service de la CI) ;
+- **docs** : [docs/donnees.md](docs/donnees.md) (contrat, dictionnaire, sources),
+  [docs/qualite.md](docs/qualite.md) (dix pollueurs réels).
+
+Essai réel du 2026-11-28 : 168 sources principales en 65 s, 0 erreur, 3 520 articles ; second
+passage : 27 réponses 304, aucun doublon.
+
+### V1 (Emilien, 14-20/11)
 
 Deux conteneurs sur la même image, plus la base PostgreSQL :
 
@@ -706,33 +725,32 @@ Chaque TD ajoute une ou deux boîtes au pipeline global des six. Le livrable fin
 
 ## Couverture des sources
 
-Le fichier [sources.csv](sources.csv) tient en six colonnes : nom, type, region,
-acces, conditions, notes. Chaque adresse a été ouverte à la main avec un agent
-identifié, seuls les flux qui rendent du XML avec des articles sont retenus, et
-la note dit ce qu'on a le droit d'en faire, la date du test et le rythme de
-publication observée.
+[sources.csv](sources.csv) : 190 sources, toutes vérifiées le 2026-11-28 (HTTP 200, flux
+lisible, `robots.txt` qui autorise le User-Agent du projet).
 
-| Périmètre | Flux |
+| Périmètre | Sources |
 |---|---|
-| Régions métropolitaines (13) | 64 PQR, deux au minimum par région |
-| Outre-mer (5 DROM) | 9 flux, 2 en Guadeloupe et en Martinique, 3 à La Réunion, 1 en Guyane et à Mayotte |
-| National | 21 PQN |
+| National (PQN) | 48, de la gauche radicale à l'extrême droite, plus le service public |
+| Régional (PQR) | 120 : quotidiens, indépendants, France 3 (13 régions), ici (44 stations), outre-mer |
+| Secours | 22 éditions départementales, activées seulement si une principale s'endort |
+| Départements couverts | 101 sur 101, plus Polynésie et Nouvelle-Calédonie |
 
-Sur 203 adresses testées, 85 rendent un flux exploitable. Les autres refusent les
-robots, renvoient du HTML au lieu de XML, ou n'existent plus. Les limites
-assumées sont écrites dans la note de cadrage plutôt que masquées : Guyane et
-Mayotte restent à une seule source, et aucun média d'extrême droite n'est retenu
-malgré un flux parfois valide. Le détail des listes écartées est dans
-[docs/cadrage.md](docs/cadrage.md).
+Colonnes : `nom, type, media, region, departements, orientation, role, acces,
+acces_secours, conditions, notes`. Revérifier tout le fichier :
+`python scripts/verifier_sources.py --ko`. Détail et titres écartés :
+[docs/donnees.md](docs/donnees.md).
 
 ## Structure
 
 ```
-docs/           note de cadrage et schéma d'architecture
-sources.csv     sources de presse retenues et vérifiées
+src/            collecte, etat des sources, migrations, purge
+migrations/     schema SQL versionne (NNN_nom.sql)
+tests/          tests unitaires, et tests base (sautes sans POSTGRES_HOST)
+scripts/        verification des flux de sources.csv
+terraform/      tout ce qui tourne dans k3s
+docs/           cadrage, architecture, donnees, qualite
+sources.csv     190 sources verifiees
 ```
-
-Les conteneurs, la collecte et la chaîne d'intégration continue arrivent au TD 2.
 
 ## Contributing (CONTRIBUTING.md)
 

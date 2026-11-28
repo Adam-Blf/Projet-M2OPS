@@ -19,6 +19,18 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    # vraie base pour les tests de tests/test_db.py (migrations, zero doublon, table sources)
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: m2ops
+          POSTGRES_USER: m2ops_user
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U m2ops_user -d m2ops"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v5
@@ -40,6 +52,9 @@ jobs:
           flake8 src/ tests/ --max-line-length=100
 
       - name: Tests
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PASSWORD: ci-only-throwaway
         run: python -m pytest tests/ -v
 
       - name: Construire l'image
