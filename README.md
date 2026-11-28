@@ -142,6 +142,20 @@ Toutes décrites dans [terraform/cronjobs.tf](terraform/cronjobs.tf), jamais lan
 
 Lancer une tâche tout de suite : `kubectl -n m2ops create job --from=cronjob/clean clean-test`.
 
+## TD 6 - Évaluer, versionner, déployer le modèle (MLOps 2)
+
+- **évaluation automatique** ([src/evaluation.py](src/evaluation.py)) : seuils et règle de dérive
+  dans [config/evaluation.yaml](config/evaluation.yaml), verdict `ok`, `revue` ou `recale` sur
+  chaque run ; un run recalé ne touche pas aux thèmes en base ;
+- **registre** ([src/registry.py](src/registry.py)) : tables `versions_modele` et
+  `registre_evenements` (migration 005), le pipeline lit la version en production au démarrage ;
+- **promotion par la CI** : la PR qui change `config/clustering.yaml` est évaluée sur
+  l'instantané des vecteurs d'hier ([src/eval_ci.py](src/eval_ci.py)) ; après le merge, la
+  version est inscrite, évaluée sur les données du jour et promue sans geste humain ;
+- **retour arrière** : `python -m src.registry retour-arriere --par NOM --motif "..."`,
+  exécuté aller-retour le 2026-11-28 ;
+- **doc** : [docs/fiche-modele.md](docs/fiche-modele.md), circuit dans [docs/mlops.md](docs/mlops.md).
+
 ## TD 5 - Regrouper par thèmes (MLOps 1)
 
 - **vecteurs** ([src/embeddings.py](src/embeddings.py)) : titre et extrait passés dans un encodeur

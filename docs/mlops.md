@@ -100,5 +100,80 @@ plus gros thème 32 articles (1,4 %), silhouette 0,34.
 - bon : les grands sujets politiques, sportifs et économiques ressortent nets ;
 - absurde : « Riner teddy beziers » mêle Teddy Riner et une affaire de prisons à Béziers ;
   hypothèse, deux sujets courts partagent des mots de l'actualité locale d'Occitanie ;
-- les noms gardent les accents perdus (`legislatives`) : la clé de comparaison sans accents
-  sert aussi au nommage. À corriger au TD 6 en nommant avec les mots d'origine.
+- les noms perdaient leurs accents (`legislatives`) : la clé sans accents servait aussi au
+  nommage. Corrigé au TD 6 : on compte sur la clé, on affiche la forme d'origine la plus
+  fréquente (« législatives »).
+
+## Évaluer, versionner, déployer (TD 6)
+
+### Le circuit d'un changement de paramètres
+
+```mermaid
+flowchart LR
+  PR["PR qui change<br/>config/clustering.yaml"] --> CI["CI : tests, puis eval_ci<br/>sur les vecteurs d'hier"]
+  CI -->|recalée| X["CI rouge, pas de merge"]
+  CI -->|ok| M["merge sur main<br/>image publiée"]
+  M --> C["premier run : version inscrite<br/>« candidat »"]
+  C --> E["évaluation sur les données du jour<br/>config/evaluation.yaml"]
+  E -->|ok ou revue| P["promue « production »<br/>journalisée"]
+  E -->|recalée| R["« recalee », la production<br/>précédente continue"]
+```
+
+Aucun geste manuel : changer un paramètre, c'est une PR. La CI la juge sur les données
+d'hier, le merge publie l'image, et le pipeline promeut ou recale la nouvelle version sur les
+données du jour.
+
+### Le registre
+
+| Table | Rôle |
+|---|---|
+| `versions_modele` | une ligne par jeu de paramètres (hash), statut `candidat`, `production`, `retiree` ou `recalee` ; une seule `production`, tenu par un index unique |
+| `registre_evenements` | inscription, promotion, retour arrière, recalage : qui, quand, depuis quelle version, pourquoi |
+| `runs.version_modele`, `runs.verdict`, `runs.motifs` | la version et le verdict de chaque run |
+| `relectures` | les relectures humaines d'échantillons |
+
+« Quelle version tourne ce matin, et avec quels paramètres ? » :
+
+```sql
+SELECT version, parametres, promue_le, par_qui FROM versions_modele WHERE statut = 'production';
+```
+
+Le pipeline lit cette version au démarrage : `config/clustering.yaml` n'est qu'une
+proposition, c'est le registre qui fait foi.
+
+### Retour arrière
+
+```bash
+python -m src.registry statut
+python -m src.registry retour-arriere --par adam --motif "themes absurdes depuis la v7"
+python -m src.registry promouvoir 7 --par adam --motif "retour a l'actuelle"   # aller-retour
+```
+
+**Exécuté le 2026-11-28** sur la base de test, avec les vrais articles :
+
+| Heure | Action | Version | Par |
+|---|---|---|---|
+| 13:04 | promotion automatique (run ok) | v6, `min_cluster_size=5` | pipeline |
+| 13:05 | promotion automatique d'un candidat (run ok) | v7, `min_cluster_size=6` | pipeline |
+| 13:05 | retour arrière | v7 vers v6 | adam |
+| 13:05 | run suivant : le pipeline tourne bien avec v6 | v6 | pipeline |
+| 13:05 | retour à l'actuelle | v6 vers v7 | adam |
+
+Observé au passage : après le retour arrière, l'image qui porte encore la configuration v7
+ne la repromeut pas toute seule. Une version retirée ne redevient pas candidate.
+
+### Verdicts sur les runs
+
+| Verdict | Quand | Effet |
+|---|---|---|
+| `ok` | tous les seuils tiennent | thèmes stockés ; un candidat est promu |
+| `revue` | seuils tenus, mais une dérive dure deux runs | thèmes stockés, quelqu'un doit regarder |
+| `recale` | un seuil franchi | thèmes **non** stockés (ceux du dernier bon run restent) ; un candidat est recalé |
+
+### L'instantané de la CI
+
+`tests/fixtures/eval/vecteurs-hier.npz` : 2 195 vecteurs en float16, 1,5 Mo, sans aucun texte.
+À régénérer quand le modèle change, ou une fois par semaine pour suivre l'actualité :
+`python -m src.eval_ci --export tests/fixtures/eval/vecteurs-hier.npz`.
+
+La fiche modèle : [fiche-modele.md](fiche-modele.md).

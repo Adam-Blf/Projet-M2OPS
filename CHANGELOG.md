@@ -2,6 +2,18 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [0.6.0] - 2026-11-28 - TD 6
+
+### Ajoute
+- Evaluation automatique a seuils et regle de derive (`config/evaluation.yaml`), verdict par run.
+- Registre `versions_modele` et journal `registre_evenements` (migration 005), relectures.
+- Promotion automatique des candidats, recalage, retour arriere par commande.
+- Evaluation dans la CI sur l'instantane des vecteurs d'hier (`src/eval_ci.py`).
+- `GIT_SHA` dans l'image, `docs/fiche-modele.md`.
+
+### Corrige
+- Les noms de themes gardent leurs accents.
+
 ## [0.5.0] - 2026-11-28 - TD 5
 
 ### Ajoute

@@ -15,6 +15,9 @@ FROM docker.io/library/python:3.12-slim
 RUN useradd --uid 1000 --create-home --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
+# version du code, inscrite dans chaque run (table runs) et chaque version du registre
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
 COPY --from=builder /install /usr/local
 COPY sources.csv ./
 COPY migrations/ ./migrations/

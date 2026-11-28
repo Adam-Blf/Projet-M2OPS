@@ -57,6 +57,12 @@ jobs:
           POSTGRES_PASSWORD: ci-only-throwaway
         run: python -m pytest tests/ -v
 
+      - name: Evaluer la configuration du modele sur les donnees d'hier (TD 6)
+        # regroupe l'instantane des vecteurs d'hier avec config/clustering.yaml de ce commit
+        # et verifie les seuils de config/evaluation.yaml : une PR qui degrade les themes
+        # est rouge et ne peut pas etre fusionnee
+        run: python -m src.eval_ci tests/fixtures/eval/vecteurs-hier.npz
+
       - name: Construire l'image
         run: |
           # ghcr.io exige un nom en minuscules : Adam-Blf/Projet-M2OPS -> adam-blf/projet-m2ops
@@ -71,7 +77,7 @@ jobs:
             TAGS="$TAGS -t $IMAGE:latest"
           fi
 
-          docker build $TAGS \
+          docker build $TAGS --build-arg GIT_SHA="$GITHUB_SHA" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             .
