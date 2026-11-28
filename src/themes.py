@@ -8,6 +8,7 @@
 - `metrics` : nombre de themes, taille mediane et maximale, part de bruit, silhouette.
 """
 
+import re
 from collections import Counter
 
 import numpy as np
@@ -17,6 +18,7 @@ from sklearn.metrics import silhouette_score
 from src.normalize import title_key
 
 NOISE = -1
+_WORDS = re.compile(r"[^\W\d_]+(?:['-][^\W\d_]+)*", re.UNICODE)
 
 
 def normalize_rows(x: np.ndarray) -> np.ndarray:
@@ -38,9 +40,18 @@ def cluster(vectors: np.ndarray, params: dict) -> np.ndarray:
     return model.fit_predict(normalize_rows(vectors))
 
 
-def tokens(text: str, stopwords: set[str]) -> list[str]:
-    return [w for w in title_key(text).split() if len(w) > 2 and w not in stopwords
-            and not w.isdigit()]
+def tokens(text: str, stopwords: set[str], surfaces: Counter | None = None) -> list[str]:
+    """Cles des mots (minuscules sans accents) ; `surfaces` compte leurs formes d'origine,
+    pour nommer « legislatives » avec ses accents."""
+    out = []
+    for word in _WORDS.findall(text or ""):
+        for part in re.split(r"['-]", word):
+            key = title_key(part)
+            if len(key) > 2 and key not in stopwords:
+                out.append(key)
+                if surfaces is not None:
+                    surfaces[(key, part.lower())] += 1
+    return out
 
 
 def name_clusters(texts: list[str], labels: np.ndarray, stopwords: set[str], n_words: int,
@@ -49,9 +60,13 @@ def name_clusters(texts: list[str], labels: np.ndarray, stopwords: set[str], n_w
     du mot dans les autres themes."""
     groups = sorted(set(labels) - {NOISE})
     counts = {g: Counter() for g in groups}
+    surfaces: Counter = Counter()
     for text, lab in zip(texts, labels, strict=True):
         if lab != NOISE:
-            counts[lab].update(tokens(text, stopwords))
+            counts[lab].update(tokens(text, stopwords, surfaces))
+    best = {}
+    for (key, form), _n in sorted(surfaces.items(), key=lambda kv: -kv[1]):
+        best.setdefault(key, form)
     # c-TF-IDF (formule de BERTopic) : tf du mot dans le theme * log(1 + A / f), A = nombre
     # moyen de mots par theme, f = frequence totale du mot dans tous les themes
     total_freq: Counter = Counter()
@@ -63,7 +78,8 @@ def name_clusters(texts: list[str], labels: np.ndarray, stopwords: set[str], n_w
         total = sum(counts[g].values()) or 1
         scores = {w: (c / total) * np.log(1 + avg_len / total_freq[w])
                   for w, c in counts[g].items() if c >= 2}
-        words = [w for w, _ in sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))][:n_words]
+        keys = [w for w, _ in sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))][:n_words]
+        words = [best.get(k, k) for k in keys]
         out[g] = (" ".join(words[:in_name]).capitalize() or f"Theme {g}", words)
     return out
 

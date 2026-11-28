@@ -33,9 +33,9 @@ def test_nommage_par_mots_distinctifs():
              "Budget : le Sénat tranche", "Un fait divers isolé"]
     labels = np.array([0, 0, 0, 1, 1, 1, NOISE])
     names = name_clusters(texts, labels, {"les", "le", "la", "une", "se", "au"}, 3, 2)
-    assert set(names[0][1][:2]) == {"greve", "sncf"}
-    assert set(names[1][1][:2]) == {"budget", "senat"}
-    assert names[0][0] in ("Greve sncf", "Sncf greve")
+    assert set(names[0][1][:2]) == {"grève", "sncf"}  # accents gardes dans le nom
+    assert set(names[1][1][:2]) == {"budget", "sénat"}
+    assert names[0][0] in ("Grève sncf", "Sncf grève")
 
 
 def test_metriques():

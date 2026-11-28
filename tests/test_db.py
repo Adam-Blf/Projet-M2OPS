@@ -150,7 +150,10 @@ def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
     _propres(conn, tag, ["Greve SNCF les trains arretes"] * 6 + ["Budget vote au Senat"] * 6)
     cfg = themes_run.load_config()
     cfg["embeddings"]["modele"] = f"fake-{tag}"
-    run_id = themes_run.run(conn, cfg, embed=_fake_embed([]))
+    permissif = {"seuils": {"silhouette_min": -1, "part_bruit_max": 1, "n_themes_min": 1,
+                            "part_plus_gros_theme_max": 1},
+                 "derive": {"runs_consecutifs": 2, "silhouette_alerte": -1, "ecart_n_themes": 99}}
+    run_id = themes_run.run(conn, cfg, embed=_fake_embed([]), eval_cfg=permissif)
     with conn, conn.cursor() as cur:
         cur.execute("SELECT statut, n_articles, hash_entree, parametres, metriques FROM runs"
                     " WHERE run_id = %s", (run_id,))
@@ -162,3 +165,51 @@ def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
         assert len(cur.fetchall()) >= 2
     themes = json.loads((tmp_path / "runs" / run_id / "themes.json").read_text())
     assert themes and (tmp_path / "runs" / run_id / "affectations.csv").exists()
+
+
+def test_registre_promotion_et_retour_arriere_aller_retour(conn):
+    from src import registry
+
+    tag = uuid.uuid4().hex
+    v1, s1 = registry.register(conn, {"essai": tag, "n": 1}, "test")
+    v2, _ = registry.register(conn, {"essai": tag, "n": 2}, "test")
+    assert s1 == "candidat" and registry.register(conn, {"essai": tag, "n": 1}, "test")[0] == v1
+    registry.promote(conn, v1, "test", "premiere version")
+    registry.promote(conn, v2, "test", "nouveaux parametres")
+    assert registry.production(conn)[0] == v2
+    assert registry.rollback(conn, "test", "themes absurdes") == v1  # retour arriere
+    assert registry.production(conn)[0] == v1
+    registry.promote(conn, v2, "test", "retour a l'actuelle")  # et retour a l'actuelle
+    assert registry.production(conn)[0] == v2
+    actions = [h[1] for h in registry.history(conn, 4)]
+    assert actions[:3] == ["promotion", "retour_arriere", "promotion"]
+
+
+def test_candidat_recale_ne_touche_pas_aux_themes(conn, tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+
+    from src import registry, themes_run
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    tag = uuid.uuid4().hex[:8]
+    _propres(conn, tag, ["Greve SNCF les trains arretes"] * 6 + ["Budget vote au Senat"] * 6)
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM themes")
+        avant = cur.fetchone()[0]
+    cfg = themes_run.load_config()
+    cfg["embeddings"]["modele"] = f"fake-{tag}"
+    strict = {"seuils": {"silhouette_min": 2, "part_bruit_max": 0, "n_themes_min": 999,
+                         "part_plus_gros_theme_max": 0},
+              "derive": {"runs_consecutifs": 2, "silhouette_alerte": -1, "ecart_n_themes": 99}}
+    version, _ = registry.register(conn, cfg, "test")
+    now = datetime.now(UTC)
+    articles = themes_run.fetch_window(conn, datetime(2000, 1, 1, tzinfo=UTC), now)
+    res = themes_run.run_version(conn, articles, cfg, version, _fake_embed([]), now, strict)
+    assert res["verdict"] == "recale"
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM themes")
+        assert cur.fetchone()[0] == avant  # les themes du dernier bon run restent seuls
+        cur.execute("SELECT statut, verdict, motifs FROM runs WHERE run_id = %s",
+                    (res["run_id"],))
+        statut, verdict, motifs = cur.fetchone()
+        assert (statut, verdict) == ("recale", "recale") and motifs
