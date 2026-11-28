@@ -1,4 +1,5 @@
-# Les deux taches planifiees : collecte (toutes les 30 min) et purge (7 h 30), heure de Paris.
+# Les trois taches planifiees, heure de Paris : collecte (toutes les 30 min), nettoyage et
+# controles qualite (15 min apres chaque collecte), purge (7 h 30).
 # Meme image, meme securite, memes volumes : un seul bloc decrit les deux (for_each),
 # seules les valeurs de local.jobs changent.
 #
@@ -13,6 +14,13 @@ locals {
       env      = {}
       deadline = 1200 # 190 sources en ~70 s ; une collecte bloquee est arretee apres 20 min
       memory   = "256Mi"
+    }
+    clean = {
+      schedule = var.clean_schedule
+      args     = ["python", "-m", "src.clean"]
+      env      = {}
+      deadline = 600
+      memory   = "384Mi" # dedoublonnage approche : titres des 48 dernieres heures en memoire
     }
     purge = {
       schedule = var.purge_schedule
@@ -82,6 +90,11 @@ resource "kubernetes_cron_job_v1" "job" {
               env_from {
                 secret_ref {
                   name = kubernetes_secret_v1.db.metadata[0].name
+                }
+              }
+              env_from {
+                secret_ref {
+                  name = kubernetes_secret_v1.alert.metadata[0].name
                 }
               }
               env {

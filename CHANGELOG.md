@@ -2,6 +2,21 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [0.4.0] - 2026-11-28 - TD 4
+
+### Ajoute
+- Normalisation des articles (`src/normalize.py`), une fonction pure et un test par transformation.
+- 14 regles d'exclusion identifiees (`src/rules.py`), dedoublonnage exact et approche (Jaccard).
+- Tables `articles_propres` et `rejets` (migration 003), tracabilite propre -> brut -> source.
+- Nettoyage `python -m src.clean`, rapport de qualite du jour en Markdown et JSON.
+- Controles de qualite sur les donnees reelles, metriques Prometheus, alerte webhook.
+- CronJob `clean` (15 min apres chaque collecte), Secret `m2ops-alert`, service compose `clean`.
+- Purge des rapports de plus de 90 jours.
+
+### Modifie
+- R06 limitee aux bulletins meteo dates, rubrique Jeux retiree de R10, controle de taux de
+  rejet limite aux regles de contenu (voir docs/qualite.md).
+
 ## [0.3.0] - 2026-11-28 - TD 3 complete
 
 ### Ajoute

@@ -104,6 +104,20 @@ compressé (preuve de ce qui a été reçu, rejouable) et l'item en table (unici
 base, requêtes de contrôle directes). Un fichier JSON par item ajouterait des dizaines de
 milliers de petits fichiers par semaine sans rien apporter de plus.
 
+## Les articles propres (table `articles_propres`, TD 4)
+
+Un article gardé par le nettoyage, normalisé. `brut_id` (unique) pointe vers l'article brut :
+d'un article propre on remonte à sa source, à son passage de collecte (`run_id`) et au fichier
+brut du jour. Colonnes en plus du brut : `titre_cle` (titre sans accents ni ponctuation, pour
+le dédoublonnage), `date_estimee` (vrai si la date de publication manquait), `nettoye_le`.
+Contraintes tenues par la base : titre non vide, extrait de 200 caractères au plus, URL unique.
+
+## Les rejets (table `rejets`, TD 4)
+
+Un article écarté, avec sa règle (`R01_titre_vide`...), et pour un doublon l'identifiant de
+l'article propre dont il est la copie (`doublon_de`). Chaque article brut est dans exactement
+une des deux tables.
+
 ## Schéma versionné
 
 Le schéma vit dans `migrations/NNN_nom.sql`, appliqué dans l'ordre et une seule fois
@@ -117,6 +131,9 @@ se marchent pas dessus. `python -m src.migrate --status` dit ce qui est appliqu�
 | Articles bruts (table) | 7 jours (`RETENTION_DAYS`) | purge quotidienne à 7 h 30 |
 | Réponses brutes `data/raw/` | 7 jours | même purge |
 | Journaux `data/logs/*.jsonl` | 7 jours | même purge |
+| Articles propres et rejets | 7 jours, avec leur brut (`ON DELETE CASCADE`) | même purge |
+| Rapports de qualité `data/rapports/` | 90 jours (`REPORT_RETENTION_DAYS`) | même purge |
+| Éditions (TD 7) | à définir au TD 7 : un mois chaud, puis stockage froid | |
 
 Collecte toutes les 30 minutes : un article est en base moins de 30 minutes après sa
 parution dans le flux de son titre.

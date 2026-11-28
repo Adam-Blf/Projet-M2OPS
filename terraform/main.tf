@@ -29,6 +29,17 @@ resource "kubernetes_secret_v1" "db" {
   }
 }
 
+# Canal d'alerte des controles qualite (TD 4), jamais ecrit dans git.
+resource "kubernetes_secret_v1" "alert" {
+  metadata {
+    name      = "m2ops-alert"
+    namespace = local.ns
+  }
+  data = {
+    ALERT_WEBHOOK_URL = var.alert_webhook_url
+  }
+}
+
 # Mots de passe de Grafana, tires au hasard une fois puis gardes dans l'etat Terraform.
 resource "random_password" "grafana_admin" {
   length  = 32

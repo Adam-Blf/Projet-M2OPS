@@ -129,6 +129,41 @@ Prometheus, Grafana et Loki.
 Le détail des flux, des volumes et de l'hébergage de chaque brique est dans
 [docs/architecture.md](docs/architecture.md).
 
+## Planning des tâches sur la machine d'Emilien (k3s, heure de Paris)
+
+Toutes décrites dans [terraform/cronjobs.tf](terraform/cronjobs.tf), jamais lancées à la main.
+
+| Tâche | Quand | Commande | Depuis |
+|---|---|---|---|
+| `collector` | toutes les 30 min (`*/30 * * * *`) | `python -m src.collect` | TD 3 |
+| `clean` | 15 min après chaque collecte (`15,45 * * * *`) | `python -m src.clean` (nettoyage, rapport, contrôles) | TD 4 |
+| `purge` | 7 h 30 | `python -m src.purge` | TD 3 |
+
+Lancer une tâche tout de suite : `kubectl -n m2ops create job --from=cronjob/clean clean-test`.
+
+## TD 4 - Nettoyer, contrôler, stocker
+
+- **normalisation** ([src/normalize.py](src/normalize.py)) : une fonction pure par transformation
+  (HTML, entités, mojibake, espaces, ponctuation, UTC, longueur), un test chacune ;
+- **14 règles d'exclusion** identifiées `R01_titre_vide` à `R14_doublon_proche`
+  ([src/rules.py](src/rules.py)), dont le dédoublonnage exact et approché (Jaccard ≥ 0,8),
+  chacune testée sur un exemple réel et sur les faux positifs réels qui doivent rester ;
+- **tables** `articles_propres` et `rejets` (migration 003), traçabilité de l'article propre
+  jusqu'à son brut et sa source ;
+- **rapport de qualité** du jour, regénéré à chaque passage :
+  `data/rapports/qualite-AAAA-MM-JJ.md` et `.json` ;
+- **contrôles sur les données réelles** ([src/controls.py](src/controls.py)) après chaque
+  passage, métriques Prometheus dans `data/metrics/qualite.prom`, alerte vers un webhook
+  Discord ou Slack (`ALERT_WEBHOOK_URL`, Secret `m2ops-alert`) ;
+- **doc** : règles, ajustements et contrôles dans [docs/qualite.md](docs/qualite.md), contrat
+  complété dans [docs/donnees.md](docs/donnees.md).
+
+Premier passage réel (2026-11-28) : 5 939 articles entrés, 3 372 gardés, 2 567 rejetés.
+
+```bash
+podman-compose run --rm clean      # ou : python -m src.clean --dry-run (compte sans écrire)
+```
+
 ## TD 3 - Collecte toutes les 30 min, état des sources, purge à J+7
 
 Complété le 2026-11-28 (branche `td3/sources-sommeil`, sur la V1 d'Emilien) :

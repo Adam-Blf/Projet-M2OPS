@@ -73,6 +73,19 @@ variable "purge_schedule" {
   default     = "30 7 * * *"
 }
 
+variable "clean_schedule" {
+  description = "Nettoyage et controles qualite (format cron) : 15 min apres chaque collecte"
+  type        = string
+  default     = "15,45 * * * *"
+}
+
+variable "alert_webhook_url" {
+  description = "Webhook Discord ou Slack des alertes qualite (vide = journal seulement)"
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "retention_days" {
   description = "Nombre de jours conserves avant purge"
   type        = number
