@@ -27,9 +27,17 @@ Azure n'est ouvert : pas de budget ni d'alerte de coût à poser, le crédit res
 
 | Ressource | Lieu | Taille | Coût |
 |---|---|---|---|
-| machine `servemilien` (k3s) | chez Emilien | à relever par Emilien (CPU, mémoire, disque) | aucun coût d'hébergement |
+| machine `servemilien` (k3s, Debian 13) | chez Emilien, joignable par Tailscale | Intel Core i5-6400 (4 cœurs, 2,7 GHz), 7,7 Gio de mémoire, disque de 908 Go (3 % occupé), relevé le 2026-11-28 | aucun coût d'hébergement |
 
 Ce que la gazette en utilise, limites mémoire déclarées dans k3s : PostgreSQL 512 Mo,
 collecte 256 Mo, nettoyage 384 Mo, matin 1,5 Go (modèle d'embeddings), purge 128 Mo,
-édition 64 Mo, Grafana selon `terraform/grafana.tf`. Disque : les données brutes de 7 jours,
+édition 64 Mo, Grafana 384 Mo, Prometheus 512 Mo, node-exporter 64 Mo. Disque : les données brutes de 7 jours,
 le modèle (environ 500 Mo, une fois), les éditions (environ 30 Ko par jour).
+
+## Accès des membres de l'équipe
+
+Chaque membre a un compte sur `servemilien`, joint par Tailscale (`ssh <compte>@100.82.50.60`),
+avec une clé SSH personnelle. Le projet y est en lecture seule (`~/cours/mon-projet`). Seul
+Emilien détient le kubeconfig de k3s et l'état Terraform (`terraform/terraform.tfstate`, en
+600, qui contient les mots de passe) : c'est lui qui lance `bin/tf apply`. Procédure :
+`docs/deploiement.md`.

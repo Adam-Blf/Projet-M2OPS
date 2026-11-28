@@ -267,3 +267,36 @@ def test_matin_refuse_sans_toucher_l_url_stable_puis_publie(conn, tmp_path, monk
     with conn, conn.cursor() as cur:
         cur.execute("SELECT statut, publie_le IS NOT NULL FROM editions WHERE jour = '2000-01-02'")
         assert cur.fetchone() == ("publiee", True)
+
+
+def test_record_collecte_une_ligne_par_passage(conn):
+    """TD 8 : chaque passage d'une source ecrit une ligne dans collectes."""
+    from pathlib import Path
+
+    from src import collect
+
+    ctx = collect.Context(Path("."), run_id=f"run-{uuid.uuid4()}", conn=conn)
+    sid = f"test-{uuid.uuid4()}"
+    entry = {"status": "ok", "http_status": 200, "items": 5, "inserted": 2,
+             "duration_ms": 123, "via_secours": False, "error": None}
+    collect._record_collecte(ctx, sid, entry)
+    assert "collecte_error" not in entry
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT statut, items, inseres, via_secours FROM collectes"
+                    " WHERE run_id = %s AND source_id = %s", (ctx.run_id, sid))
+        rows = cur.fetchall()
+    assert rows == [("ok", 5, 2, False)]
+
+
+def test_record_collecte_sans_base_ne_fait_rien(conn):
+    """ctx.conn is None (dry-run) : aucune ecriture, aucune erreur."""
+    from pathlib import Path
+
+    from src import collect
+
+    ctx = collect.Context(Path("."), run_id="run-dry", conn=None)
+    entry = {"status": "error", "http_status": None, "items": 0, "inserted": 0,
+             "duration_ms": 0, "via_secours": False, "error": "boom"}
+    collect._record_collecte(ctx, "sid", entry)  # ne doit pas lever
+    assert "collecte_error" not in entry

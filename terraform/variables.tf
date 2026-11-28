@@ -133,3 +133,33 @@ variable "grafana_root_url" {
   type    = string
   default = "http://servemilien:30300/"
 }
+
+# --- Supervision (TD 8) ----------------------------------------------------------
+
+variable "prometheus_image" {
+  type    = string
+  default = "docker.io/prom/prometheus:v3.5.0"
+}
+
+variable "node_exporter_image" {
+  type    = string
+  default = "docker.io/prom/node-exporter:v1.9.1"
+}
+
+variable "prometheus_retention" {
+  description = "Duree de conservation des metriques"
+  type        = string
+  default     = "15d"
+}
+
+variable "backup_schedule" {
+  description = "Heure de la sauvegarde de la base (format cron, heure de Paris)"
+  type        = string
+  default     = "20 7 * * *" # avant la purge de 7 h 30
+}
+
+variable "backup_garde" {
+  description = "Nombre de sauvegardes conservees"
+  type        = number
+  default     = 14
+}

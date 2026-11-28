@@ -7,6 +7,8 @@ locals {
     datasources = "${path.module}/grafana/datasources.yaml"
     provider    = "${path.module}/grafana/dashboards.yaml"
     dashboard   = "${path.module}/grafana/m2ops-articles.json"
+    gazette     = "${path.module}/grafana/la-gazette.json"
+    alerting    = "${path.module}/grafana/alerting.yaml"
   }
   grafana_role_sql = file("${path.module}/sql/grafana_ro.sql")
 
@@ -177,6 +179,18 @@ resource "kubernetes_config_map_v1" "grafana_dashboards" {
   }
   data = {
     "m2ops-articles.json" = file(local.grafana_files.dashboard)
+    "la-gazette.json"     = file(local.grafana_files.gazette)
+  }
+}
+
+# Alertes provisionnees (TD 8) : regles, point de contact et politique, dans git.
+resource "kubernetes_config_map_v1" "grafana_alerting" {
+  metadata {
+    name      = "grafana-alerting"
+    namespace = local.ns
+  }
+  data = {
+    "alerting.yaml" = file(local.grafana_files.alerting)
   }
 }
 
@@ -264,6 +278,12 @@ resource "kubernetes_deployment_v1" "grafana" {
               name = kubernetes_secret_v1.grafana.metadata[0].name
             }
           }
+          # ALERT_WEBHOOK_URL, lu par alerting.yaml : le webhook ne passe jamais par git
+          env_from {
+            secret_ref {
+              name = kubernetes_secret_v1.alert.metadata[0].name
+            }
+          }
 
           dynamic "env" {
             for_each = {
@@ -277,7 +297,7 @@ resource "kubernetes_deployment_v1" "grafana" {
               GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES     = "false"
               GF_NEWS_NEWS_FEED_ENABLED                 = "false"
               GF_PLUGINS_PREINSTALL_DISABLED            = "true"
-              GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH = "/etc/grafana/dashboards/m2ops-articles.json"
+              GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH = "/etc/grafana/dashboards/la-gazette.json"
             }
             content {
               name  = env.key
@@ -339,6 +359,11 @@ resource "kubernetes_deployment_v1" "grafana" {
             mount_path = "/etc/grafana/dashboards"
             read_only  = true
           }
+          volume_mount {
+            name       = "alerting"
+            mount_path = "/etc/grafana/provisioning/alerting"
+            read_only  = true
+          }
         }
 
         volume {
@@ -364,6 +389,12 @@ resource "kubernetes_deployment_v1" "grafana" {
           name = "dashboards"
           config_map {
             name = kubernetes_config_map_v1.grafana_dashboards.metadata[0].name
+          }
+        }
+        volume {
+          name = "alerting"
+          config_map {
+            name = kubernetes_config_map_v1.grafana_alerting.metadata[0].name
           }
         }
       }

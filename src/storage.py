@@ -90,4 +90,7 @@ def purge_articles(conn, days: int, dry_run: bool = False) -> int:
             "DELETE FROM articles_bruts WHERE collecte_le < now() - make_interval(days => %s)",
             (days,),
         )
-        return cur.rowcount
+        deleted = cur.rowcount
+        cur.execute("DELETE FROM collectes WHERE quand < now() - make_interval(days => %s)",
+                    (days,))
+        return deleted

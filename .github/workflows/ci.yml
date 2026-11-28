@@ -63,6 +63,12 @@ jobs:
         # est rouge et ne peut pas etre fusionnee
         run: python -m src.eval_ci tests/fixtures/eval/vecteurs-hier.npz
 
+      - name: Chercher des secrets dans l'historique (gitleaks, TD 8)
+        # un mot de passe ou un jeton commite par accident rend la PR rouge
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Construire l'image
         run: |
           # ghcr.io exige un nom en minuscules : Adam-Blf/Projet-M2OPS -> adam-blf/projet-m2ops
@@ -83,6 +89,17 @@ jobs:
             .
           docker image ls "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "IMAGE_SCAN=$IMAGE:$SHA" >> "$GITHUB_ENV"
+
+      - name: Scanner l'image (trivy, TD 8)
+        # une CVE critique ou haute, corrigeable, rend la PR rouge : on ne publie pas une
+        # image vulnerable. ignore-unfixed : pas de blocage sur ce qui n'a pas de correctif.
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_SCAN }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
 
       - name: Publier l'image sur ghcr.io
         # jamais depuis une pull request : le code n'a pas encore ete relu

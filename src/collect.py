@@ -256,6 +256,7 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
     finally:
         entry["duration_ms"] = round((time.monotonic() - t0) * 1000)
         _record_outcome(ctx, sid, state_file, state, entry)
+        _record_collecte(ctx, sid, entry)
         try:
             append_jsonl(ctx.log_file, entry)
         except OSError as exc:
@@ -282,6 +283,23 @@ def _record_outcome(ctx: Context, sid: str, state_file: Path, state: dict, entry
         entry["status"] = "error_endormie"
         log("source_endormie", level="warning", source=entry["source"], source_id=sid,
             echecs=new["echecs_consecutifs"], derniere_erreur=new["derniere_erreur"])
+
+
+def _record_collecte(ctx: Context, sid: str, entry: dict) -> None:
+    """Une ligne par source et par passage dans `collectes` (tableau de bord, alerte)."""
+    if ctx.conn is None:
+        return
+    try:
+        with ctx.conn, ctx.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO collectes (run_id, source_id, statut, http_status, items, inseres,"
+                " duree_ms, via_secours, erreur) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (ctx.run_id, sid, entry["status"], entry["http_status"], entry["items"],
+                 entry["inserted"], entry["duration_ms"], bool(entry.get("via_secours")),
+                 (entry["error"] or "")[:500] or None),
+            )
+    except Exception as exc:  # le suivi ne doit pas faire tomber la collecte
+        entry["collecte_error"] = f"{type(exc).__name__}: {exc}"
 
 
 # ---------------------------------------------------------------- run

@@ -17,3 +17,13 @@ datasources:
       maxOpenConns: 5
     secureJsonData:
       password: $GRAFANA_DB_PASSWORD
+  # Metriques de la machine (node-exporter) et des etapes (fichiers .prom ecrits par la
+  # collecte, les controles et l'edition, lus par le collecteur textfile). TD 8.
+  - name: M2Ops Prometheus
+    uid: m2ops-prom
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: false
+    editable: false
+    jsonData:
+      timeInterval: 60s

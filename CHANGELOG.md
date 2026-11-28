@@ -2,6 +2,27 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [0.8.0] - 2026-11-28 - TD 8
+
+### Ajoute
+- Supervision Grafana : tableau de bord « La gazette, supervision » genere par
+  `scripts/gen_dashboard.py` (edition du jour, etapes, sources, machine, modele, securite),
+  provisionne et verrouille (`allowUiUpdates: false`).
+- Alertes provisionnees (`terraform/grafana/alerting.yaml`) : edition non publiee a 7 h 30,
+  collecte en panne depuis 2 h, modele recale deux jours de suite ; chacune avec son
+  `runbook_url`. Point de contact webhook (secret `m2ops-alert`).
+- Prometheus et node-exporter (`terraform/monitoring.tf`) : metriques machine (CPU, memoire,
+  disque) et fichiers `.prom` des etapes via le collecteur textfile, gardees 15 jours.
+- Table `collectes` (migration 007), une ligne par source et par passage.
+- Sauvegarde de la base : CronJob `backup` a 7 h 20 (`pg_dump --clean`, 14 gardees),
+  restauration decrite dans `docs/runbook.md`.
+- CI : scan de secrets (gitleaks) et scan de l'image (trivy, CVE critiques et hautes).
+- `docs/runbook.md`, `docs/deploiement.md`.
+
+### Corrige
+- Le dossier `data/metrics` est declare `Directory` (proprietaire 1000) : cree par k3s il
+  serait a root et les jobs ne pourraient plus y ecrire.
+
 ## [0.7.0] - 2026-11-28 - TD 7
 
 ### Ajoute

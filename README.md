@@ -139,9 +139,27 @@ Toutes décrites dans [terraform/cronjobs.tf](terraform/cronjobs.tf), jamais lan
 | `clean` | 15 min après chaque collecte (`15,45 * * * *`) | `python -m src.clean` (nettoyage, rapport, contrôles) | TD 4 |
 | `matin` | 6 h 50 (`50 6 * * *`) | `python -m src.matin` (thèmes évalués, édition, contrôles, publication) | TD 5 à 7 |
 | `edition` | en continu (Deployment) | nginx non root : l'édition sur `http://servemilien:30080/` | TD 7 |
+| `backup` | 7 h 20 (`20 7 * * *`) | `pg_dump` de la base, 14 sauvegardes gardées | TD 8 |
 | `purge` | 7 h 30 | `python -m src.purge` | TD 3 |
 
 Lancer une tâche tout de suite : `kubectl -n m2ops create job --from=cronjob/clean clean-test`.
+
+## TD 8 - Superviser : tableau de bord, alertes, sauvegarde
+
+- **tableau de bord** ([scripts/gen_dashboard.py](scripts/gen_dashboard.py)) : « La gazette,
+  supervision » sur Grafana (`http://servemilien:30300`), édition du jour, étapes, sources,
+  machine, modèle sur 30 jours, sécurité ; généré par script, provisionné et verrouillé
+  (`allowUiUpdates: false`) ;
+- **alertes** ([terraform/grafana/alerting.yaml](terraform/grafana/alerting.yaml)) : édition
+  non publiée à 7 h 30, collecte en panne depuis 2 h, modèle recalé deux jours de suite ;
+  chacune avec son lien vers le [runbook](docs/runbook.md), message sur webhook ;
+- **métriques machine** ([terraform/monitoring.tf](terraform/monitoring.tf)) : Prometheus et
+  node-exporter (CPU, mémoire, disque) et les fichiers `.prom` des étapes ;
+- **table `collectes`** (migration 007) : une ligne par source et par passage ;
+- **sauvegarde** ([scripts/sauvegarde.sh](scripts/sauvegarde.sh)) : `pg_dump` nocturne,
+  restauration dans le [runbook](docs/runbook.md), rond-complet prouvé ;
+- **CI durcie** : scan de secrets (gitleaks) et d'image (trivy, CVE critiques et hautes) ;
+- **docs** : [runbook](docs/runbook.md), [déploiement](docs/deploiement.md).
 
 ## TD 7 - Livrer la gazette : l'édition de 7 h
 
@@ -343,8 +361,8 @@ construire l'image) : Terraform décrit ce qui est **dans** le cluster, pas le s
 #### Ce qui reste hors de Terraform (fait une fois sur le serveur)
 
 - l'installation de k3s et de Terraform ;
-- les dossiers de données `/srv/appdata/m2ops/{postgres,data,grafana}` (`data` et `grafana`
-  en `1000:1000`) ;
+- les dossiers de données `/srv/appdata/m2ops/{postgres,data,grafana,backups,prometheus}`
+  (`data`, `grafana`, `backups` en `1000:1000`, `prometheus` en `65534:65534`) ;
 - l'image de la collecte, construite avec Podman puis importée dans k3s (en attendant
   `ghcr.io`) ;
 - le fichier `.env` (identifiants PostgreSQL).
@@ -357,15 +375,20 @@ terraform/
 ├── variables.tf         tous les paramètres et leurs valeurs par défaut
 ├── main.tf              namespace, Secrets, mots de passe aléatoires
 ├── postgres.tf          Service db + StatefulSet PostgreSQL
-├── cronjobs.tf          CronJob collector et purge (un seul bloc pour les deux)
+├── cronjobs.tf          CronJob collector, clean, matin, purge (un seul bloc)
 ├── grafana.tf           rôle grafana_ro (Job), ConfigMaps, Service et Deployment Grafana
+├── monitoring.tf        Prometheus et node-exporter (métriques machine et étapes)
+├── backup.tf            CronJob backup (pg_dump nocturne) et son script
+├── edition.tf           Deployment nginx de l'édition publique
 ├── outputs.tf           adresse et mot de passe admin de Grafana
 ├── .terraform.lock.hcl  versions exactes des providers (commité)
 ├── sql/grafana_ro.sql   SQL du rôle en lecture seule
 └── grafana/
-    ├── datasources.yaml     connexion de Grafana à PostgreSQL
+    ├── datasources.yaml     connexion de Grafana à PostgreSQL et Prometheus
     ├── dashboards.yaml      où Grafana trouve les tableaux de bord
-    └── m2ops-articles.json  le tableau de bord
+    ├── alerting.yaml        les trois alertes, leur canal et leur runbook
+    ├── m2ops-articles.json  le tableau de bord des articles (TD 3)
+    └── la-gazette.json      le tableau de bord de supervision (TD 8)
 bin/tf                   lance Terraform avec les identifiants du .env
 ```
 
