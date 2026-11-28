@@ -1,4 +1,4 @@
-# Image de la collecte et de la purge (meme image, deux commandes)
+# Image du pipeline : collecte, purge, et les etapes des TD suivants (meme image)
 # -----------------------------------------------------------------
 # Etage 1 : installation des dependances dans un prefixe isole
 FROM docker.io/library/python:3.12-slim AS builder
@@ -17,6 +17,7 @@ RUN useradd --uid 1000 --create-home --shell /usr/sbin/nologin appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY sources.csv ./
+COPY migrations/ ./migrations/
 COPY src/ ./src/
 RUN mkdir -p /app/data && chown appuser:appuser /app/data
 
