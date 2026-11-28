@@ -90,3 +90,75 @@ def test_nettoyage_de_bout_en_bout(conn, tmp_path, monkeypatch):
     assert "R06_meteo" in md.read_text(encoding="utf-8") and js.exists()
     assert controls.run(conn, now) == 0
     assert (tmp_path / "metrics" / "qualite.prom").exists()
+
+
+def _fake_embed(calls):
+    """Faux modele : un vecteur par mot-cle connu, pour des themes previsibles."""
+    import numpy as np
+
+    vocab = ["greve", "budget", "meteo"]
+
+    def embed(texts):
+        calls.append(len(texts))
+        out = []
+        for t in texts:
+            v = np.array([5.0 if w in t.lower() else 0.0 for w in vocab] + [0.1])
+            out.append(v + np.random.default_rng(len(t)).normal(0, 0.05, 4))
+        return np.array(out, dtype=np.float32)
+
+    return embed
+
+
+def _propres(conn, tag, titles):
+    from datetime import UTC, datetime, timedelta
+
+    from src import clean, storage
+    from src.rules import Deduplicator
+
+    now = datetime.now(UTC)
+    arts = [{**_article(f"https://t.example/{tag}/{i}"), "titre": f"{t} numero {i} {tag}",
+             "date": (now - timedelta(minutes=10 + i)).isoformat()} for i, t in enumerate(titles)]
+    storage.insert_articles(conn, {"nom": "Test"}, arts, f"test-{tag}", "run-t5")
+    pending = [a for a in clean.fetch_pending(conn) if a["source_id"] == f"test-{tag}"]
+    clean.write(conn, clean.decide(pending, Deduplicator(), now), "clean-t5")
+
+
+def test_embeddings_en_cache_sur_dix_articles(conn):
+    from src import embeddings
+
+    tag = uuid.uuid4().hex[:8]
+    _propres(conn, tag, ["La grève continue"] * 5 + ["Le budget au Sénat"] * 5)
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT id, titre, extrait FROM articles_propres WHERE source_id = %s",
+                    (f"test-{tag}",))
+        arts = [dict(zip(("id", "titre", "extrait"), r, strict=True)) for r in cur.fetchall()]
+    assert len(arts) == 10
+    calls = []
+    first, n1 = embeddings.vectorize(conn, arts, f"fake-{tag}", _fake_embed(calls))
+    second, n2 = embeddings.vectorize(conn, arts, f"fake-{tag}", _fake_embed(calls))
+    assert (n1, n2) == (10, 0) and calls == [10]  # le second passage lit le cache
+    assert first.shape == (10, 4) and abs(first - second).max() < 1e-6
+
+
+def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
+    import json
+
+    from src import themes_run
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    tag = uuid.uuid4().hex[:8]
+    _propres(conn, tag, ["Greve SNCF les trains arretes"] * 6 + ["Budget vote au Senat"] * 6)
+    cfg = themes_run.load_config()
+    cfg["embeddings"]["modele"] = f"fake-{tag}"
+    run_id = themes_run.run(conn, cfg, embed=_fake_embed([]))
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT statut, n_articles, hash_entree, parametres, metriques FROM runs"
+                    " WHERE run_id = %s", (run_id,))
+        statut, n, h, params, m = cur.fetchone()
+        assert statut == "termine" and n >= 12 and len(h) == 64
+        assert params["hdbscan"]["min_cluster_size"] == 5 and m["n_themes"] >= 2
+        cur.execute("SELECT t.nom, count(*) FROM themes t JOIN articles_themes a"
+                    " ON a.theme_id = t.id WHERE t.run_id = %s GROUP BY t.nom", (run_id,))
+        assert len(cur.fetchall()) >= 2
+    themes = json.loads((tmp_path / "runs" / run_id / "themes.json").read_text())
+    assert themes and (tmp_path / "runs" / run_id / "affectations.csv").exists()
