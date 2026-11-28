@@ -281,7 +281,9 @@ pas pour le pipeline) :
 **Voie d'amélioration pour le TD 6** : remplacer l'étape 1 (TF‑IDF) par des
 encodeurs de phrases (all‑MiniLM‑L6‑v2) et garder les étapes 3‑5 inchangées.
 Le TD 6 compare les deux runs dans MLflow et choisit la version la plus
-stable, avec retour arrière testé.### 5. Surveiller
+stable, avec retour arrière testé.
+
+### 5. Surveiller
 
 Métriques : compteurs par source, durées par étape, volumes, métriques de
 regroupement. Journaux : logs JSON structurés par étape. Alertes : au moins
