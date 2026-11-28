@@ -28,11 +28,13 @@ def load_config(path: Path = CONFIG) -> dict:
 
 
 def latest_run(conn, now: datetime) -> tuple[str, int] | None:
-    """Dernier run de themes termine (ok ou revue) des dernieres 24 h."""
+    """Dernier run de themes termine (ok ou revue) des dernieres 24 h, fait par la version
+    en production : un run d'essai ou d'une version retiree n'alimente jamais l'edition."""
     with conn, conn.cursor() as cur:
-        cur.execute("SELECT run_id, version_modele FROM runs WHERE etape = 'themes'"
-                    " AND statut = 'termine' AND debut > %s ORDER BY debut DESC LIMIT 1",
-                    (now - timedelta(hours=24),))
+        cur.execute("SELECT r.run_id, r.version_modele FROM runs r JOIN versions_modele v"
+                    " ON v.version = r.version_modele AND v.statut = 'production'"
+                    " WHERE r.etape = 'themes' AND r.statut = 'termine' AND r.debut > %s"
+                    " ORDER BY r.debut DESC LIMIT 1", (now - timedelta(hours=24),))
         return cur.fetchone()
 
 

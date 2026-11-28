@@ -29,7 +29,7 @@ font:17px/1.55 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
 header{border-bottom:3px double var(--encre);padding-bottom:1rem;margin-bottom:1.5rem}
 h1{font-size:2.6rem;line-height:1;margin:0;letter-spacing:-.02em}
-.date{color:var(--doux);margin-top:.4rem;text-transform:capitalize}
+.date{color:var(--doux);margin-top:.4rem}.date::first-letter{text-transform:uppercase}
 section{border-bottom:1px solid var(--trait);padding:1.1rem 0}
 h2{font-size:1.25rem;margin:0 0 .5rem}
 h2 small{color:var(--doux);font-weight:normal;font-size:.85rem}
