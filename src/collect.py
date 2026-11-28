@@ -29,7 +29,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from src import storage
+from src import sources_state, storage
 from src.reader import load_sources, parse_feed, source_id
 from src.utils import (
     PARIS,
@@ -58,6 +58,8 @@ class Context:
         self.sleep = sleep
         self.started = now_utc().astimezone(PARIS)
         self.robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+        # etat des sources lu en base (table sources) ; vide en --dry-run
+        self.states: dict[str, dict] = {}
 
     @property
     def state_dir(self) -> Path:
@@ -73,14 +75,15 @@ class RobotsUnreachable(Exception):
     """robots.txt n'a pas pu etre telecharge (DNS, timeout, connexion)."""
 
 
-def _load_robots(client: httpx.Client, ctx: Context, domain: str):
+def _load_robots(client: httpx.Client, ctx: Context, domain: str, scheme: str = "https"):
     """Retourne le parser robots.txt du domaine (None = tout est interdit)."""
     if domain in ctx.robots:
         if isinstance(ctx.robots[domain], RobotsUnreachable):
             raise ctx.robots[domain]
         return ctx.robots[domain]
     today = ctx.started.date().isoformat()
-    cache = ctx.state_dir / "robots" / f"{domain}.json"
+    # "hote:port" n'est pas un nom de fichier valide partout (Windows)
+    cache = ctx.state_dir / "robots" / f"{domain.replace(':', '_')}.json"
     cached = None
     if cache.exists():
         try:
@@ -89,7 +92,7 @@ def _load_robots(client: httpx.Client, ctx: Context, domain: str):
             cached = None
     if not cached or cached.get("date") != today:
         try:
-            resp = client.get(f"https://{domain}/robots.txt")
+            resp = client.get(f"{scheme}://{domain}/robots.txt")
         except httpx.HTTPError as exc:
             # Erreur reseau : pas mise en cache disque (on reessaiera au prochain run),
             # et la source sera journalisee en erreur, pas en "interdit".
@@ -111,7 +114,8 @@ def _load_robots(client: httpx.Client, ctx: Context, domain: str):
 
 
 def robots_allowed(client: httpx.Client, ctx: Context, url: str) -> bool:
-    parser = _load_robots(client, ctx, urlsplit(url).netloc.lower())
+    parts = urlsplit(url)
+    parser = _load_robots(client, ctx, parts.netloc.lower(), parts.scheme or "https")
     return parser is not None and parser.can_fetch(USER_AGENT, url)
 
 
@@ -135,6 +139,41 @@ def fetch(client: httpx.Client, ctx: Context, url: str, state: dict) -> httpx.Re
     raise RuntimeError("inatteignable")  # pragma: no cover
 
 
+def _fetch_with_backup(client, ctx, source, url, state, entry) -> httpx.Response:
+    """Flux principal ; s'il echoue (erreur HTTP ou reseau), l'URL de secours du meme titre."""
+    backup = (source.get("acces_secours") or "").strip()
+    try:
+        resp = fetch(client, ctx, url, state)
+        if resp.status_code in (200, 304) or not backup:
+            return resp
+        reason = f"HTTP {resp.status_code}"
+    except httpx.HTTPError as exc:
+        if not backup:
+            raise
+        reason = f"{type(exc).__name__}: {exc}"
+    if not robots_allowed(client, ctx, backup):
+        raise RuntimeError(f"principal en echec ({reason}), secours interdit par robots.txt")
+    entry["via_secours"] = backup
+    log("secours_url", source=source.get("nom"), raison=reason, url=backup)
+    return fetch(client, ctx, backup, {})  # pas d'en-tetes conditionnels : autre flux
+
+
+def backups_needed(sources: list[dict], states: dict[str, dict]) -> list[dict]:
+    """Sources principales + sources de secours couvrant un departement dont une principale dort."""
+    main = [s for s in sources if (s.get("role") or "principale") == "principale"]
+    asleep = {
+        d
+        for s in main
+        if states.get(source_id(s["nom"]), {}).get("actif") is False
+        for d in (s.get("departements") or "").split()
+    }
+    backups = [
+        s for s in sources
+        if s.get("role") == "secours" and asleep & set((s.get("departements") or "").split())
+    ]
+    return main + backups
+
+
 # ---------------------------------------------------------------- une source
 def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
     """Collecte une source et retourne (et journalise) son bilan. Ne leve jamais."""
@@ -156,18 +195,25 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
         "bozo": None,
         "raw_file": None,
         "error": None,
+        "echecs_consecutifs": None,
     }
+    state_file = ctx.state_dir / f"{sid}.json"
+    state: dict = {}
     t0 = time.monotonic()
     try:
         if not url.startswith(("http://", "https://")):
             raise ValueError(f"URL invalide : {url!r}")
+        # etat local (fichier), complete par la table sources qui fait foi en base
+        state = json.loads(state_file.read_text()) if state_file.exists() else {}
+        state.update({k: v for k, v in ctx.states.get(sid, {}).items() if v is not None})
+        if state.get("actif") is False:
+            entry["status"] = "sleeping"
+            return entry
         if not robots_allowed(client, ctx, url):
             entry["status"] = "skipped_robots"
             return entry
 
-        state_file = ctx.state_dir / f"{sid}.json"
-        state = json.loads(state_file.read_text()) if state_file.exists() else {}
-        resp = fetch(client, ctx, url, state)
+        resp = _fetch_with_backup(client, ctx, source, url, state, entry)
         entry["http_status"] = resp.status_code
 
         if resp.status_code == 304:
@@ -197,14 +243,7 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
         #    les articles au prochain run, qui recevrait un 304)
         if ctx.conn is not None:
             entry["inserted"] = storage.insert_articles(ctx.conn, source, articles, sid, ctx.run_id)
-        atomic_write_json(
-            state_file,
-            {
-                "etag": resp.headers.get("ETag"),
-                "last_modified": resp.headers.get("Last-Modified"),
-                "updated": entry["ts"],
-            },
-        )
+        state.update(etag=resp.headers.get("ETag"), last_modified=resp.headers.get("Last-Modified"))
         entry["status"] = "ok"
     except Exception as exc:  # une source ne doit jamais faire tomber le run
         entry["status"] = "error"
@@ -216,6 +255,7 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
                 pass
     finally:
         entry["duration_ms"] = round((time.monotonic() - t0) * 1000)
+        _record_outcome(ctx, sid, state_file, state, entry)
         try:
             append_jsonl(ctx.log_file, entry)
         except OSError as exc:
@@ -224,7 +264,38 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
     return entry
 
 
+def _record_outcome(ctx: Context, sid: str, state_file: Path, state: dict, entry: dict) -> None:
+    """Met a jour compteur d'echecs et sommeil (fichier d'etat, et table sources en base)."""
+    if entry["status"] not in ("ok", "not_modified", "error"):
+        return  # sleeping, skipped_robots : ni reussite ni echec
+    new, asleep = sources_state.apply_outcome(
+        state, entry["status"] != "error", entry["ts"], entry["error"]
+    )
+    entry["echecs_consecutifs"] = new["echecs_consecutifs"]
+    try:
+        atomic_write_json(state_file, {**new, "updated": entry["ts"]})
+        if ctx.conn is not None:
+            sources_state.save(ctx.conn, sid, new)
+    except Exception as exc:  # l'etat ne doit pas faire tomber le run
+        entry["state_error"] = f"{type(exc).__name__}: {exc}"
+    if asleep:
+        entry["status"] = "error_endormie"
+        log("source_endormie", level="warning", source=entry["source"], source_id=sid,
+            echecs=new["echecs_consecutifs"], derniere_erreur=new["derniere_erreur"])
+
+
 # ---------------------------------------------------------------- run
+def _file_states(root: Path) -> dict[str, dict]:
+    """Etat des sources lu dans data/state/*.json (mode --dry-run, sans base)."""
+    out = {}
+    for f in (root / "state").glob("*.json"):
+        try:
+            out[f.stem] = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+    return out
+
+
 def select_sources(sources: list[dict], names: list[str], limit: int | None) -> list[dict]:
     if names:
         wanted = {n.casefold() for n in names}
@@ -259,11 +330,18 @@ def main(argv=None) -> int:
         try:
             conn = storage.connect()
             storage.ensure_schema(conn)
+            sources_state.sync(conn, sources)
+            states = sources_state.load(conn)
         except Exception as exc:
             log("run_error", run_id=run_id, error=f"base injoignable : {exc}".strip())
             return 1
 
     ctx = Context(root, run_id, conn)
+    if conn is not None:
+        ctx.states = states
+    if not args.source:
+        known = ctx.states or _file_states(root)
+        sources = backups_needed(sources, known)
     log("run_start", run_id=run_id, sources=len(sources), dry_run=args.dry_run)
     t0 = time.monotonic()
     with httpx.Client(
@@ -285,10 +363,12 @@ def main(argv=None) -> int:
         "statuts": counts,
         "articles_inseres": sum(r["inserted"] or 0 for r in results),
         "duration_s": round(time.monotonic() - t0, 1),
+        "sources_endormies": sorted(r["source"] for r in results if r["status"] == "sleeping"),
     }
     append_jsonl(root / "logs" / "runs.jsonl", summary)
     log("run_end", **{k: v for k, v in summary.items() if k != "ts"})
-    if results and counts.get("error", 0) == len(results):
+    failed = counts.get("error", 0) + counts.get("error_endormie", 0)
+    if results and failed == len(results):
         return 2
     return 0
 
