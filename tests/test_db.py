@@ -143,7 +143,9 @@ def test_embeddings_en_cache_sur_dix_articles(conn):
 def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
     import json
 
-    from src import themes_run
+    from src import registry, themes_run
+
+    avant = registry.production(conn)
 
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     tag = uuid.uuid4().hex[:8]
@@ -165,15 +167,22 @@ def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
         assert len(cur.fetchall()) >= 2
     themes = json.loads((tmp_path / "runs" / run_id / "themes.json").read_text())
     assert themes and (tmp_path / "runs" / run_id / "affectations.csv").exists()
+    if avant:  # base partagee : rendre la production d'avant le test
+        registry.promote(conn, avant[0], "test", "fin du test, production d'avant remise")
 
 
 def test_registre_promotion_et_retour_arriere_aller_retour(conn):
-    from src import registry
+    import copy
 
+    from src import registry, themes_run
+
+    avant = registry.production(conn)
     tag = uuid.uuid4().hex
-    v1, s1 = registry.register(conn, {"essai": tag, "n": 1}, "test")
-    v2, _ = registry.register(conn, {"essai": tag, "n": 2}, "test")
-    assert s1 == "candidat" and registry.register(conn, {"essai": tag, "n": 1}, "test")[0] == v1
+    p1, p2 = copy.deepcopy(themes_run.load_config()), copy.deepcopy(themes_run.load_config())
+    p1["essai"], p2["essai"] = f"{tag}-1", f"{tag}-2"
+    v1, s1 = registry.register(conn, p1, "test")
+    v2, _ = registry.register(conn, p2, "test")
+    assert s1 == "candidat" and registry.register(conn, p1, "test")[0] == v1
     registry.promote(conn, v1, "test", "premiere version")
     registry.promote(conn, v2, "test", "nouveaux parametres")
     assert registry.production(conn)[0] == v2
@@ -183,6 +192,17 @@ def test_registre_promotion_et_retour_arriere_aller_retour(conn):
     assert registry.production(conn)[0] == v2
     actions = [h[1] for h in registry.history(conn, 4)]
     assert actions[:3] == ["promotion", "retour_arriere", "promotion"]
+    if avant:  # la base est partagee : on rend la production d'avant le test
+        registry.promote(conn, avant[0], "test", "fin du test, production d'avant remise")
+
+
+def test_registre_refuse_des_parametres_incomplets(conn):
+    import pytest as _pytest
+
+    from src import registry
+
+    with _pytest.raises(ValueError, match="embeddings"):
+        registry.register(conn, {"fenetre_heures": 24, "hdbscan": {}, "nommage": {}}, "test")
 
 
 def test_candidat_recale_ne_touche_pas_aux_themes(conn, tmp_path, monkeypatch):
@@ -213,3 +233,37 @@ def test_candidat_recale_ne_touche_pas_aux_themes(conn, tmp_path, monkeypatch):
                     (res["run_id"],))
         statut, verdict, motifs = cur.fetchone()
         assert (statut, verdict) == ("recale", "recale") and motifs
+
+
+def test_matin_refuse_sans_toucher_l_url_stable_puis_publie(conn, tmp_path, monkeypatch):
+    """Cablage de l'enchainement : une edition refusee n'ecrit rien a l'URL stable, une
+    edition valide y est publiee, et chaque cas laisse sa ligne dans `editions`."""
+    from datetime import UTC, datetime, timedelta
+
+    from src import edition, matin, themes_run
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(themes_run, "run", lambda *a, **k: None)
+    now = datetime.now(UTC)
+    ed = {"schema_version": "1.0", "jour": "2000-01-02", "genere_le": now.isoformat(),
+          "modele": {"version": None, "run_id": None},
+          "couverture": {"articles": 2000, "sources": 150, "sources_pqr": 100, "sources_pqn": 45},
+          "themes": [{"rang": 1, "nom": "Theme", "mots_cles": ["a"], "taille": 5,
+                      "titres": [{"titre": f"T{i}", "lien": f"https://ex.fr/{i}",
+                                  "source": f"S{i}", "type": "PQN",
+                                  "publie_le": (now - timedelta(hours=1)).isoformat()}
+                                 for i in range(5)]}]}
+    vide = {**ed, "themes": []}
+    monkeypatch.setattr(edition, "build", lambda *a, **k: vide)
+    statut, motifs = matin.run(conn, hors_horaire=True)
+    assert statut == "refusee" and any("aucun theme" in m for m in motifs)
+    assert not (tmp_path / "editions" / "index.html").exists()
+
+    monkeypatch.setattr(edition, "build", lambda *a, **k: ed)
+    statut, motifs = matin.run(conn, hors_horaire=True)
+    assert (statut, motifs) == ("publiee", [])
+    assert (tmp_path / "editions" / "index.html").exists()
+    assert "gazette_edition_publiee 1" in (tmp_path / "metrics" / "edition.prom").read_text()
+    with conn, conn.cursor() as cur:
+        cur.execute("SELECT statut, publie_le IS NOT NULL FROM editions WHERE jour = '2000-01-02'")
+        assert cur.fetchone() == ("publiee", True)

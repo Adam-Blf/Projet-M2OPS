@@ -29,8 +29,24 @@ def _event(cur, action, version, par_qui, depuis=None, motif=None) -> None:
                 " VALUES (%s, %s, %s, %s, %s)", (action, version, depuis, par_qui, motif))
 
 
+REQUIRED = {"fenetre_heures": int, "embeddings": dict, "hdbscan": dict, "nommage": dict}
+
+
+def validate(params: dict) -> None:
+    """Refuse un jeu de parametres incomplet : il casserait le pipeline une fois promu."""
+    for key, typ in REQUIRED.items():
+        if not isinstance(params.get(key), typ):
+            raise ValueError(f"parametres invalides : `{key}` manquant ou mal forme")
+    for key in ("modele", "batch"):
+        if key not in params["embeddings"]:
+            raise ValueError(f"parametres invalides : `embeddings.{key}` manquant")
+    if "min_cluster_size" not in params["hdbscan"]:
+        raise ValueError("parametres invalides : `hdbscan.min_cluster_size` manquant")
+
+
 def register(conn, params: dict, origine: str) -> tuple[int, str]:
     """Inscrit le jeu de parametres s'il est nouveau. Retourne (version, statut)."""
+    validate(params)
     h = config_hash(params)
     with conn, conn.cursor() as cur:
         cur.execute("SELECT version, statut FROM versions_modele WHERE config_hash = %s", (h,))
