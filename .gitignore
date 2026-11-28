@@ -1,5 +1,6 @@
-# Documents internes EFREI, non publiables
+# Documents internes EFREI, non publiables (le rapport remis est l'exception)
 *.pdf
+!docs/rapport.pdf
 
 # Systèmes et éditeurs
 Thumbs.db
@@ -33,3 +34,6 @@ crash.log
 
 # Captures des outils de navigateur automatise
 .playwright-mcp/
+
+# Polices extraites pour generer le rapport (proprietaires Microsoft)
+docs/.fonts-cache/
