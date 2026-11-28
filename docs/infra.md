@@ -6,7 +6,7 @@ Le cours propose Azure (crédit Azure for Students de 100 $) et accepte une autr
 justifiée. La production tourne sur la machine d'Emilien, en k3s, depuis le TD 3 : tout y
 est décrit en Terraform, et le crédit Azure reste en réserve.
 
-| Besoin | Machine d'Emilien (retenu) | Azure (en réserve) |
+| Besoin | Machine d'Emilien (retenu, accord du jury) | Azure (en réserve) |
 |---|---|---|
 | enchaînement planifié | CronJobs k3s | Container Apps Jobs |
 | base | PostgreSQL 16 en StatefulSet | Azure Database for PostgreSQL, serveur flexible |
@@ -19,8 +19,9 @@ et une sauvegarde de base gérée. **Limite du choix retenu** : la gazette dépe
 disponibilité de la machine d'Emilien et de son réseau ; l'URL n'est publique que si cette
 machine l'est.
 
-**Décision ouverte** : basculer sur Azure avant le jury externe, ou non. Elle revient à Adam
-et Emilien (ouverture de l'abonnement, budget et alerte de coût posés en code).
+**Décision prise** : la production reste sur la machine d'Emilien jusqu'au jury externe,
+avec l'accord explicite du jury (confirmé à l'équipe, noté le 2026-11-28). Aucun abonnement
+Azure n'est ouvert : pas de budget ni d'alerte de coût à poser, le crédit reste en réserve.
 
 ## Inventaire des ressources
 
