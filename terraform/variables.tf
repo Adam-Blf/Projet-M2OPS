@@ -79,6 +79,12 @@ variable "clean_schedule" {
   default     = "15,45 * * * *"
 }
 
+variable "themes_schedule" {
+  description = "Regroupement par themes (format cron) : apres le nettoyage de 6 h 45, avant l'edition de 7 h"
+  type        = string
+  default     = "50 6 * * *"
+}
+
 variable "alert_webhook_url" {
   description = "Webhook Discord ou Slack des alertes qualite (vide = journal seulement)"
   type        = string

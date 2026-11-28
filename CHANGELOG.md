@@ -2,6 +2,18 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [0.5.0] - 2026-11-28 - TD 5
+
+### Ajoute
+- Vectorisation multilingue sur CPU (fastembed) avec cache en base (`embeddings`).
+- Regroupement HDBSCAN et nommage c-TF-IDF, parametres dans `config/clustering.yaml`.
+- Tables `runs`, `themes`, `articles_themes` (migration 004) ; chaque run trace.
+- CronJob `themes` a 6 h 50, service compose `themes`, `docs/mlops.md`.
+
+### Modifie
+- Choix revise sur mesures : encodeur et HDBSCAN plutot que TF-IDF et KMeans, table `runs`
+  plutot que MLflow (cadrage annote).
+
 ## [0.4.0] - 2026-11-28 - TD 4
 
 ### Ajoute

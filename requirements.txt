@@ -3,3 +3,8 @@ feedparser>=6.0.11
 httpx>=0.27.0
 psycopg2-binary>=2.9.9
 tzdata>=2024.1
+# TD 5 : embeddings sur CPU (ONNX, sans PyTorch), regroupement, configuration
+fastembed>=0.9.1
+scikit-learn>=1.9.1
+numpy>=2.5
+PyYAML>=6.0

@@ -18,12 +18,13 @@ WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY sources.csv ./
 COPY migrations/ ./migrations/
+COPY config/ ./config/
 COPY src/ ./src/
 RUN mkdir -p /app/data && chown appuser:appuser /app/data
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    DATA_DIR=/app/data
+    DATA_DIR=/app/data     FASTEMBED_CACHE_PATH=/app/data/models     HF_HOME=/app/data/models/hf
 
 USER appuser
 

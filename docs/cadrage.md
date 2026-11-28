@@ -126,8 +126,8 @@ machine, sans budget, et qui se teste.
 | Stockage | MongoDB, `articles_bruts` puis `articles_propres` | Un document JSON par article tel que publié, puis une collection nettoyée, et un index unique sur l'URL canonique : la déduplication est tenue par la base, pas par le code |
 | Requêtes | DuckDB | Analyse SQL en colonnes sans serveur, sur l'export Parquet des documents du jour ; DuckDB ne lit pas MongoDB directement, l'export est une étape assumée du pipeline |
 | Qualité | Polars et pytest | Transformations rapides et contrôles exécutables en CI |
-| Thèmes | TF-IDF, analyse sémantique latente, KMeans | Déterministe, interprétable, sans modèle à télécharger ; voie d'amélioration par encodeur de phrases, comparée dans MLflow |
-| Suivi du modèle | MLflow, suivi d'expériences et registre | Chaque entraînement laisse une trace relisible : hyperparamètres, métriques, version retenue, et l'édition cite celle qui l'a produite |
+| Thèmes | Encodeur de phrases multilingue (paraphrase-multilingual-MiniLM-L12-v2, CPU, fastembed) et HDBSCAN | Révisé au TD 5 sur mesures réelles : silhouette 0,34 contre 0,07 pour KMeans sur TF-IDF, et HDBSCAN trouve seul le nombre de thèmes du jour. Détail dans [mlops.md](mlops.md) |
+| Suivi du modèle | Table `runs` dans PostgreSQL (TD 5), registre `versions_modele` (TD 6) | Révisé au TD 5 : même traçabilité que MLflow (données, paramètres, métriques, artefacts), sans un service de plus à faire tourner ni à sauvegarder, et requêtable par Grafana |
 | Service du modèle | FastAPI et joblib, en conteneur | Le modèle versionné est servi derrière une route HTTP, image épinglée sur la version du jour, jamais sur `latest` |
 | Livraison | Markdown et JSON datés | Lisible par un humain, consommable par la supervision |
 | Ordonnancement | CronJob Kubernetes | L'heure de 7 h est décrite dans un manifeste versionné, pas dans une crontab de machine |
@@ -223,6 +223,14 @@ et testées. Forme : documents JSON pour le brut (les champs changent d'un
 éditeur à l'autre), export Parquet daté pour l'analyse DuckDB. Rétention : brut
 purge au-delà de trente jours, éditions archivées avec leur version de modèle.
 ### 4. Regrouper des textes (automatique)
+
+> **Révisé au TD 5 (2026-11-28), sur mesures réelles.** Le plan ci-dessous est celui du TD 1.
+> Mesuré sur 2 193 articles réels : KMeans sur vecteurs a une silhouette de 0,07 et coupe les
+> sujets au hasard ; un encodeur multilingue avec HDBSCAN atteint 0,34 et produit des thèmes
+> lisibles (Bardella et le RN, récession du PIB, législatives espagnoles). HDBSCAN laisse une
+> part d'articles hors thème, assumée : un article isolé n'est pas un thème, et l'édition le
+> garde dans sa rubrique « autres titres ». Le suivi passe par une table `runs` plutôt que
+> MLflow. Le choix retenu, ses paramètres et ses métriques : [mlops.md](mlops.md).
 
 Méthode automatique : chaque matin, après la collecte et le stockage dans
 `articles_propres`, un script de regroupement non supervisé détecte les thèmes

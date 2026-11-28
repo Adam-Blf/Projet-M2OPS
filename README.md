@@ -49,7 +49,7 @@ flowchart LR
   S1["1. Collecte des flux / un connecteur par titre"]
   S2["2. Stockage brut / PostgreSQL, tables `articles_brutes` (JSONB)"]
   S3["3. Nettoyage et qualité / contrôles DuckDB, déduplication"]
-  S4["4. Regroupement par thèmes / TF-IDF, KMeans, registre MLflow"]
+  S4["4. Regroupement par thèmes / encodeur multilingue, HDBSCAN, runs tracés"]
   S5["5. Livraison de l'édition / Markdown et JSON, 7 h"]
   S6["6. Supervision / Prometheus, Grafana, Loki"]
 
@@ -89,7 +89,7 @@ flowchart LR
   S1["1. Collecte des flux / un connecteur par titre"]
   S2["2. Stockage brut / PostgreSQL, tables `articles_brutes` (JSONB)"]
   S3["3. Nettoyage et qualité / contrôles DuckDB, déduplication"]
-  S4["4. Regroupement par thèmes / TF-IDF, KMeans, registre MLflow"]
+  S4["4. Regroupement par thèmes / encodeur multilingue, HDBSCAN, runs tracés"]
   S5["5. Livraison de l'édition / Markdown et JSON, 7 h"]
   S6["6. Supervision / Prometheus, Grafana, Loki"]
 
@@ -120,9 +120,9 @@ un index unique sur l'URL canonique pour que la déduplication soit tenue par la
 base.
 
 Les contrôles qualité et les agrégats de l'édition passent par DuckDB, sur un
-export Parquet daté. Chaque entraînement est tracé dans MLflow, qui garde les
-hyperparamètres, les métriques et la version du modèle, et cette version est
-servie par une API FastAPI en conteneur. Les traitements tournent en conteneurs
+export Parquet daté. Chaque run de regroupement est tracé dans la table `runs`
+(données, paramètres, métriques, artefacts), et le registre `versions_modele` dit
+quelle version tourne (TD 6). Les traitements tournent en conteneurs
 Podman, ordonnancés par un CronJob Kubernetes local, et la supervision passe par
 Prometheus, Grafana et Loki.
 
@@ -137,9 +137,27 @@ Toutes décrites dans [terraform/cronjobs.tf](terraform/cronjobs.tf), jamais lan
 |---|---|---|---|
 | `collector` | toutes les 30 min (`*/30 * * * *`) | `python -m src.collect` | TD 3 |
 | `clean` | 15 min après chaque collecte (`15,45 * * * *`) | `python -m src.clean` (nettoyage, rapport, contrôles) | TD 4 |
+| `themes` | 6 h 50 (`50 6 * * *`) | `python -m src.themes_run` (thèmes des dernières 24 h, run tracé) | TD 5 |
 | `purge` | 7 h 30 | `python -m src.purge` | TD 3 |
 
 Lancer une tâche tout de suite : `kubectl -n m2ops create job --from=cronjob/clean clean-test`.
+
+## TD 5 - Regrouper par thèmes (MLOps 1)
+
+- **vecteurs** ([src/embeddings.py](src/embeddings.py)) : titre et extrait passés dans un encodeur
+  multilingue (MiniLM, CPU, fastembed), mis en cache dans la table `embeddings` ;
+- **regroupement et nommage** ([src/themes.py](src/themes.py)) : HDBSCAN puis c-TF-IDF, paramètres
+  dans [config/clustering.yaml](config/clustering.yaml) ;
+- **tables** `runs`, `embeddings`, `themes`, `articles_themes` (migration 004) ;
+- **chaque run tracé** : fenêtre, hash de l'entrée, modèle et version, paramètres, métriques,
+  artefacts (`data/runs/<run_id>/`), version du code ;
+- **doc** : [docs/mlops.md](docs/mlops.md) (comparaison des trois approches, où lire les runs).
+
+Premier run réel : 2 221 articles, 83 thèmes, silhouette 0,34 ; second run 11 s grâce au cache.
+
+```bash
+podman-compose run --rm themes
+```
 
 ## TD 4 - Nettoyer, contrôler, stocker
 
