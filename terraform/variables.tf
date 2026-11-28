@@ -79,10 +79,22 @@ variable "clean_schedule" {
   default     = "15,45 * * * *"
 }
 
-variable "themes_schedule" {
-  description = "Regroupement par themes (format cron) : apres le nettoyage de 6 h 45, avant l'edition de 7 h"
+variable "matin_schedule" {
+  description = "Enchainement du matin (format cron) : themes evalues, edition, controles, publication avant 7 h"
   type        = string
   default     = "50 6 * * *"
+}
+
+variable "edition_image" {
+  description = "Serveur de fichiers de l'edition (nginx non root, port 8080)"
+  type        = string
+  default     = "docker.io/nginxinc/nginx-unprivileged:1.27-alpine"
+}
+
+variable "edition_node_port" {
+  description = "Port de l'URL stable de l'edition sur la machine"
+  type        = number
+  default     = 30080
 }
 
 variable "alert_webhook_url" {

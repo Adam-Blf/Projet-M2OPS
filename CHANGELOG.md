@@ -2,6 +2,19 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [0.7.0] - 2026-11-28 - TD 7
+
+### Ajoute
+- Edition du matin en HTML et JSON, controles bloquants en sortie, archive et URL stable.
+- Enchainement `python -m src.matin` (CronJob `matin` a 6 h 50, remplace `themes`), metriques
+  de duree et de volume, table `editions` (migration 006).
+- Deployment `edition` (nginx non root, lecture seule, NodePort 30080), service compose.
+- `docs/exploitation.md`, `docs/journal.md`, `docs/ci-cd.md`, `docs/infra.md`, contrat de sortie.
+
+### Corrige
+- Le registre refuse un jeu de parametres incomplet ; l'edition ne lit que les runs de la
+  version en production.
+
 ## [0.6.0] - 2026-11-28 - TD 6
 
 ### Ajoute

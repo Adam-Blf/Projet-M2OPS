@@ -1,5 +1,6 @@
 # Les quatre taches planifiees, heure de Paris : collecte (toutes les 30 min), nettoyage et
-# controles qualite (15 min apres chaque collecte), themes du jour (6 h 50), purge (7 h 30).
+# controles qualite (15 min apres chaque collecte), edition du matin (6 h 50 : themes evalues, edition,
+# controles, publication), purge (7 h 30).
 # Meme image, meme securite, memes volumes : un seul bloc decrit les deux (for_each),
 # seules les valeurs de local.jobs changent.
 #
@@ -22,9 +23,9 @@ locals {
       deadline = 600
       memory   = "384Mi" # dedoublonnage approche : titres des 48 dernieres heures en memoire
     }
-    themes = {
-      schedule = var.themes_schedule
-      args     = ["python", "-m", "src.themes_run"]
+    matin = {
+      schedule = var.matin_schedule
+      args     = ["python", "-m", "src.matin"]
       env      = {}
       deadline = 1800     # premier run : telechargement du modele et 2 000 vecteurs (~3 min)
       memory   = "1536Mi" # modele ONNX (~500 Mo en memoire) et matrice des vecteurs

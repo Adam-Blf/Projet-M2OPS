@@ -137,10 +137,27 @@ Toutes décrites dans [terraform/cronjobs.tf](terraform/cronjobs.tf), jamais lan
 |---|---|---|---|
 | `collector` | toutes les 30 min (`*/30 * * * *`) | `python -m src.collect` | TD 3 |
 | `clean` | 15 min après chaque collecte (`15,45 * * * *`) | `python -m src.clean` (nettoyage, rapport, contrôles) | TD 4 |
-| `themes` | 6 h 50 (`50 6 * * *`) | `python -m src.themes_run` (thèmes des dernières 24 h, run tracé) | TD 5 |
+| `matin` | 6 h 50 (`50 6 * * *`) | `python -m src.matin` (thèmes évalués, édition, contrôles, publication) | TD 5 à 7 |
+| `edition` | en continu (Deployment) | nginx non root : l'édition sur `http://servemilien:30080/` | TD 7 |
 | `purge` | 7 h 30 | `python -m src.purge` | TD 3 |
 
 Lancer une tâche tout de suite : `kubectl -n m2ops create job --from=cronjob/clean clean-test`.
+
+## TD 7 - Livrer la gazette : l'édition de 7 h
+
+- **l'édition** ([src/edition.py](src/edition.py), [src/publish.py](src/publish.py)) : thèmes
+  classés par taille, 3 à 5 titres par thème de sources différentes, couverture et version du
+  modèle en pied ; page HTML autonome (aucun CDN, textes échappés) et `edition.json` ;
+- **contrôles bloquants** ([config/edition.yaml](config/edition.yaml)) : fraîcheur, thèmes non
+  vides, aucun lien en double, minimum d'articles et de sources PQR et PQN, avant 7 h 30 ; une
+  édition refusée n'est pas publiée et le refus est tracé ;
+- **archive et URL stable** : `data/editions/AAAA-MM-JJ.html`, `index.html`, `edition.json`,
+  `archives.html`, servies par le Deployment `edition` ;
+- **enchaînement du matin** ([src/matin.py](src/matin.py)) : chaque étape chronométrée,
+  métriques dans `data/metrics/edition.prom`, table `editions` (migration 006) ;
+- **docs** : [exploitation](docs/exploitation.md), [journal de bord](docs/journal.md),
+  [CI/CD](docs/ci-cd.md), [infrastructure](docs/infra.md), contrat de sortie dans
+  [donnees.md](docs/donnees.md).
 
 ## TD 6 - Évaluer, versionner, déployer le modèle (MLOps 2)
 

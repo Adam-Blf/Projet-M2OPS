@@ -5,7 +5,8 @@
 #   podman-compose up -d db
 #   podman-compose run --rm collector
 #   podman-compose run --rm clean        # nettoyage, rapport et controles qualite
-#   podman-compose run --rm themes       # themes des dernieres 24 h (run trace)
+#   podman-compose run --rm matin        # themes evalues, edition, controles, publication
+#   podman-compose up -d edition         # l'edition sur http://localhost:8080
 #   podman-compose run --rm purge
 #
 # (fonctionne aussi avec `docker compose`)
@@ -67,19 +68,28 @@ services:
         condition: service_healthy
     restart: "no"
 
-  themes:
+  matin:
     build: .
     image: localhost/m2ops-collector:dev
     env_file: .env
     environment:
       POSTGRES_HOST: db
-    command: ["python", "-m", "src.themes_run"]
+    command: ["python", "-m", "src.matin"]
     volumes:
       - ./data:/app/data      # le modele est telecharge une fois dans data/models
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
+
+  edition:
+    image: docker.io/nginxinc/nginx-unprivileged:1.27-alpine
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ./data/editions:/usr/share/nginx/html:ro
+    ports:
+      - "127.0.0.1:8080:8080"   # local seulement ; en production, le Service NodePort k3s
 
   purge:
     build: .
