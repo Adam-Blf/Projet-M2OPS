@@ -1,0 +1,14 @@
+# Edition du matin (TD 7) : contenu et controles bloquants en sortie.
+schema_version: "1.0"
+titres_par_theme: 5          # 3 a 5 titres par theme, les plus proches de son centre
+titres_min_par_theme: 3
+sources_differentes: true    # pas deux titres de la meme source dans un theme si possible
+themes_max: 30               # au-dela, l'edition devient illisible
+
+controles:
+  fraicheur_heures: 24       # aucun article de plus de 24 h
+  articles_min: 200          # au moins 200 articles couverts sur 24 h
+  sources_min: 30            # au moins 30 sources differentes
+  pqr_min: 10                # dont au moins 10 regionales
+  pqn_min: 10                # et 10 nationales
+  heure_limite: "07:30"      # generation terminee avant 7 h 30 (Paris)

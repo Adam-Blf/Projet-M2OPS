@@ -118,6 +118,38 @@ Un article écarté, avec sa règle (`R01_titre_vide`...), et pour un doublon l'
 l'article propre dont il est la copie (`doublon_de`). Chaque article brut est dans exactement
 une des deux tables.
 
+## L'édition du matin : le contrat de sortie (TD 7)
+
+Publiée chaque jour en deux formats, à une URL stable : `index.html` (lecteurs) et
+`edition.json` (consommateurs), plus l'archive `AAAA-MM-JJ.html` et `.json`. Le JSON suit le
+schéma ci-dessous, versionné par `schema_version` : un changement incompatible (clé retirée ou
+renommée, type changé) monte la version majeure ; un ajout monte la mineure.
+
+| Clé | Type | Contenu |
+|---|---|---|
+| `schema_version` | texte | version du contrat, `1.0` |
+| `jour` | date ISO | jour de l'édition, heure de Paris |
+| `genere_le` | horodatage ISO UTC | fin de la génération |
+| `themes` | liste | les thèmes classés par taille décroissante, 30 au plus |
+| `themes[].rang`, `nom`, `mots_cles`, `taille` | entier, texte, liste de textes, entier | rang 1 = le plus gros thème |
+| `themes[].titres` | liste de 3 à 5 | les articles les plus proches du centre du thème, de sources différentes si possible |
+| `themes[].titres[].titre`, `lien`, `source`, `type`, `publie_le` | texte, URL, texte, `PQN` ou `PQR`, horodatage ISO | le titre tel que publié, le lien vers l'éditeur |
+| `couverture` | objet | `articles`, `sources`, `sources_pqr`, `sources_pqn` des 24 dernières heures |
+| `modele` | objet | `version` du registre et `run_id` du run qui a produit les thèmes |
+
+**Garanties** (contrôles bloquants, `config/edition.yaml`) : aucun article de plus de 24 h,
+pas de thème de moins de 3 titres, aucun lien en double, au moins 200 articles, 30 sources
+dont 10 régionales et 10 nationales, génération terminée avant 7 h 30. Une édition qui ne les
+tient pas n'est pas publiée : `edition.json` reste celle de la veille.
+
+Jamais dans l'édition : un extrait ou un texte d'article. Seulement titre, lien et source.
+
+### Table `editions`
+
+Une ligne par jour : `statut` (`publiee` ou `refusee`), `motifs` des contrôles en échec,
+`run_themes`, `version_modele`, `n_themes`, `n_articles`, `genere_le`, `publie_le`,
+`duree_s` (enchaînement complet), `fichier`.
+
 ## Schéma versionné
 
 Le schéma vit dans `migrations/NNN_nom.sql`, appliqué dans l'ordre et une seule fois
@@ -133,7 +165,7 @@ se marchent pas dessus. `python -m src.migrate --status` dit ce qui est appliqu�
 | Journaux `data/logs/*.jsonl` | 7 jours | même purge |
 | Articles propres et rejets | 7 jours, avec leur brut (`ON DELETE CASCADE`) | même purge |
 | Rapports de qualité `data/rapports/` | 90 jours (`REPORT_RETENTION_DAYS`) | même purge |
-| Éditions (TD 7) | à définir au TD 7 : un mois chaud, puis stockage froid | |
+| Éditions `data/editions/` et table `editions` | conservées sans limite : une édition pèse environ 30 Ko, soit 11 Mo par an | archive publique |
 
 Collecte toutes les 30 minutes : un article est en base moins de 30 minutes après sa
 parution dans le flux de son titre.
