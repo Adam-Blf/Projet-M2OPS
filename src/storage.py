@@ -1,31 +1,12 @@
-"""Acces PostgreSQL : schema, insertion des articles, purge."""
+"""Acces PostgreSQL : connexion, migrations, insertion des articles, purge.
+
+Le schema vit dans migrations/NNN_*.sql (voir src/migrate.py)."""
 
 import os
 import time
 
 import psycopg2
 from psycopg2.extras import execute_values
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS articles_bruts (
-    id            BIGSERIAL PRIMARY KEY,
-    url_canonique TEXT        NOT NULL UNIQUE,
-    lien          TEXT        NOT NULL,
-    titre         TEXT        NOT NULL,
-    extrait       TEXT        CHECK (char_length(extrait) <= 200),
-    publie_le     TIMESTAMPTZ,
-    rubrique      TEXT,
-    titre_presse  TEXT,
-    source_id     TEXT        NOT NULL,
-    source        TEXT        NOT NULL,
-    type          TEXT,
-    region        TEXT,
-    collecte_le   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    run_id        TEXT        NOT NULL
-);
-CREATE INDEX IF NOT EXISTS articles_bruts_collecte_le ON articles_bruts (collecte_le);
-CREATE INDEX IF NOT EXISTS articles_bruts_source_id ON articles_bruts (source_id);
-"""
 
 
 def connect(retries: int = 5, delay: float = 2.0):
@@ -51,9 +32,11 @@ def connect(retries: int = 5, delay: float = 2.0):
     raise last
 
 
-def ensure_schema(conn) -> None:
-    with conn, conn.cursor() as cur:
-        cur.execute(SCHEMA)
+def ensure_schema(conn) -> list[str]:
+    """Applique les migrations versionnees qui manquent (dossier migrations/)."""
+    from src.migrate import apply_all
+
+    return apply_all(conn)
 
 
 def insert_articles(conn, source: dict, articles: list[dict], source_id: str, run_id: str) -> int:
