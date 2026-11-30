@@ -2,6 +2,30 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.0.0] - 2026-11-30 - TD 10, livraison
+
+### Ajoute
+- Rapport technique `docs/rapport.md` rendu en `docs/rapport.pdf` (`scripts/rapport.py`,
+  FPDF2), avec la table des 17 criteres en annexe : pour chacun, la section du rapport et
+  le fichier du depot qui y repond.
+- README reecrit : lancement en deux commandes, schema d'architecture reel, planning des
+  CronJobs, les dix TD, la CI/CD, la stack, les liens vers `docs/`, les badges d'etat.
+
+### Modifie
+- Integration des branches TD 2 a TD 10 sur `main` en une livraison unique et relue.
+
+### Retire
+- `CI-CD-SECURITE.md` (racine) : analyse obsolete d'une ancienne CI (sans gitleaks ni
+  trivy, depuis implementes). La securite vit dans `docs/securite.md` et `docs/ci-cd.md`.
+
+## [0.9.0] - 2026-11-28 - TD 9 (part non-infra)
+
+### Ajoute
+- `docs/securite.md` : inventaire des secrets (ou ils vivent, d'ou ils viennent, comment
+  les faire tourner) et chiffrement verifie (212 sources sur 212 en HTTPS, edition en HTTP
+  interne, base `sslmode: disable` sur reseau prive). L'infrastructure en code (Terraform,
+  reconstruction chronometree, cout, optimisation) est portee par Emilien.
+
 ## [0.8.0] - 2026-11-28 - TD 8
 
 ### Ajoute
