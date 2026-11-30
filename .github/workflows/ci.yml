@@ -98,12 +98,14 @@ jobs:
       - name: Scanner l'image (trivy, TD 8)
         # une CVE critique ou haute, corrigeable, rend la PR rouge : on ne publie pas une
         # image vulnerable. ignore-unfixed : pas de blocage sur ce qui n'a pas de correctif.
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: ${{ env.IMAGE_SCAN }}
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
+        # Appel direct du binaire trivy (epingle) plutot que l'action : ses versions
+        # cassent leurs dependances transitives (setup-trivy retire, schema d'entrees change).
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/v0.76.2/contrib/install.sh \
+            | sh -s -- -b "$RUNNER_TEMP/bin" v0.76.2
+          "$RUNNER_TEMP/bin/trivy" image \
+            --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress \
+            "$IMAGE_SCAN"
 
       - name: Publier l'image sur ghcr.io
         # jamais depuis une pull request : le code n'a pas encore ete relu
