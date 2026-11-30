@@ -94,7 +94,7 @@ jobs:
       - name: Scanner l'image (trivy, TD 8)
         # une CVE critique ou haute, corrigeable, rend la PR rouge : on ne publie pas une
         # image vulnerable. ignore-unfixed : pas de blocage sur ce qui n'a pas de correctif.
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.33.0
         with:
           image-ref: ${{ env.IMAGE_SCAN }}
           severity: CRITICAL,HIGH
