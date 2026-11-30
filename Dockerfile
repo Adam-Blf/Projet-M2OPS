@@ -11,6 +11,12 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # Etage 2 : image finale, sans outils de build ni tests
 FROM docker.io/library/python:3.12-slim
 
+# Mises a jour de securite du systeme (corrige les CVE corrigeables de l'image de
+# base, ex. libzstd1), puis nettoyage des listes apt pour garder l'image petite.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # Utilisateur non root, UID fixe (1000) pour ecrire dans le volume ./data
 RUN useradd --uid 1000 --create-home --shell /usr/sbin/nologin appuser
 
