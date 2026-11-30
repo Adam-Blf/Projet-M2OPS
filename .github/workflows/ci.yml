@@ -34,6 +34,10 @@ jobs:
     steps:
       - name: Recuperer le code
         uses: actions/checkout@v5
+        with:
+          # historique complet : gitleaks scanne tous les commits, un clone
+          # superficiel (profondeur 1) fait echouer son scan
+          fetch-depth: 0
 
       - name: Installer Python
         uses: actions/setup-python@v6
