@@ -2,6 +2,20 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.1.0] - 2026-11-30 - Bot Discord
+
+### Ajoute
+- Bot Discord (`bot/gazette_bot.py`, discord.py) a mettre dans un serveur : commandes
+  slash `/gazette` (poste l'edition du jour, un encart par theme, titres cliquables) et
+  `/etat` (fraicheur de l'edition). Il lit l'edition deja publiee (`EDITION_JSON`), ne
+  touche pas la base, n'a aucun intent privilegie. `bot/README.md` donne la creation de
+  l'app, l'URL d'invitation et le lancement ; le jeton reste dans `.env` (jamais commite).
+- `.env.example` complete : `DISCORD_BOT_TOKEN`, `EDITION_JSON`, `DISCORD_GUILD_ID`,
+  `GAZETTE_CHANNEL_ID`.
+
+Les alertes du TD 8 poussaient deja sur Discord via le contact point `type: discord` de
+Grafana (`terraform/grafana/alerting.yaml`) ; le bot complete par des commandes.
+
 ## [1.0.0] - 2026-11-30 - TD 10, livraison
 
 ### Ajoute
