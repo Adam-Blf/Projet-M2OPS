@@ -1,0 +1,19 @@
+# Parametres du regroupement par themes (TD 5). Changer une valeur ici = une PR (TD 6).
+version: 1
+
+fenetre_heures: 24            # articles propres publies dans les dernieres 24 h
+
+embeddings:
+  modele: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # 384 dimensions, CPU
+  texte: titre_extrait        # titre + ". " + extrait
+  batch: 64
+
+hdbscan:
+  min_cluster_size: 5         # un theme = au moins 5 articles
+  min_samples: 2              # moins de bruit qu'avec la valeur par defaut (= min_cluster_size)
+  metric: cosine
+  cluster_selection_method: eom
+
+nommage:
+  mots: 4                     # mots-cles par theme (c-TF-IDF)
+  mots_dans_le_nom: 3

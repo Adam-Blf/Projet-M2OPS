@@ -10,7 +10,7 @@ flowchart LR
   S2["2. Stockage brut<br/>PostgreSQL, tables `articles_brutes` (JSONB)"
   S3["3. Nettoyage et contrôle qualité<br/>contrôles DuckDB, champs requis"]
   S4["4. Regroupement par thèmes (automatique)"]
-  M1["Registre de modèles<br/>MLflow, versions et métriques"]
+  M1["Runs et registre<br/>tables runs et versions_modele"]
   M2["Service du modèle<br/>FastAPI, version épinglée"]
   S5["5. Livraison de l'édition<br/>Markdown et JSON datés, 7 h"]
   S6["6. Supervision<br/>Prometheus, Loki, alertes"]
@@ -64,7 +64,7 @@ contrôles qualité et pour les agrégats qui nourrissent l'édition.
 |---|---|---|
 | Collecte, qualité, thèmes, livraison | Conteneurs Podman sur une machine de l'équipe, ordonnancés par un CronJob Kubernetes local (kind ou minikube) | Chaque nuit, CronJob à 2 h, édition prête avant 7 h |
 | PostgreSQL | Conteneur Podman, volume persistant | En continu |
-| MLflow, suivi et registre | Conteneur Podman, backend fichier sur volume, base de suivi sauvegardée | À chaque entraînement |
+| Runs et registre (tables `runs`, `versions_modele`) | PostgreSQL, sauvegardé avec la base | À chaque run de regroupement |
 | Service du modèle | Deployment Kubernetes, image épinglée sur la version du jour | En continu, redémarré à chaque nouvelle version |
 | Export et éditions | Volume persistant, un dossier par jour | À chaque exécution |
 | Chaîne d'intégration continue | GitHub Actions, images poussées sur GHCR | À chaque poussée et à chaque demande de fusion |
@@ -109,7 +109,7 @@ livrable d'une séance est commité avant la suivante.
 4. **L'analyse passe par DuckDB**, sur un export Parquet daté : les contrôles
    qualité et les agrégats se réécrivent en SQL, sans serveur à administrer.
 5. **Le modèle est un artefact versionné, pas un fichier local.** Chaque
-   entraînement entre dans MLflow avec ses hyperparamètres et ses métriques, et
+   run entre dans la table `runs` avec ses paramètres et ses métriques, et
    l'édition cite la version qui l'a produite. Sans ça, deux éditions ne sont pas
    comparables et rien n'est reproductible.
 6. **Une seule version sert l'édition et le service.** L'image du service est

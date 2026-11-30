@@ -1,5 +1,6 @@
-# Documents internes EFREI, non publiables
+# Documents internes EFREI, non publiables (le rapport remis est l'exception)
 *.pdf
+!docs/rapport.pdf
 
 # Systèmes et éditeurs
 Thumbs.db
@@ -12,3 +13,27 @@ desktop.ini
 .env
 .env.*
 *.pem
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Donnees produites par la collecte (brut, etat, journaux)
+data/
+
+# Terraform : providers telecharges et etat (contient les mots de passe)
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Captures des outils de navigateur automatise
+.playwright-mcp/
+
+# Polices extraites pour generer le rapport (proprietaires Microsoft)
+docs/.fonts-cache/

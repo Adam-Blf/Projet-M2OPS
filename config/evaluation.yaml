@@ -1,0 +1,23 @@
+# Seuils de l'evaluation automatique des runs de themes (TD 6).
+# Choisis sur les premiers runs reels (2026-11-28 : silhouette 0,33, bruit 65 %, 83 themes,
+# plus gros theme 1,4 %), avec de la marge. Un run qui en franchit un est « recale » : il ne
+# touche pas aux themes en base, et une version candidate recalee n'est pas promue.
+version: 1
+
+seuils:
+  silhouette_min: 0.20          # sous 0,2, les themes ne sont plus separes
+  part_bruit_max: 0.80          # au-dela, presque rien n'est regroupe
+  n_themes_min: 10              # une journee de presse a au moins dix sujets
+  part_plus_gros_theme_max: 0.15  # pas de theme geant qui avale tout
+
+# Derive : la presse change chaque jour, les metriques bougent. Verdict « revue » (le run
+# passe, mais quelqu'un doit regarder) si une de ces conditions tient plusieurs runs de suite.
+derive:
+  runs_consecutifs: 2
+  silhouette_alerte: 0.25       # silhouette sous 0,25 deux runs de suite
+  ecart_n_themes: 0.5           # nombre de themes a plus de 50 % de la moyenne des 7 derniers runs
+
+# Relecture humaine : taille de l'echantillon, part minimale d'articles bien places.
+relecture:
+  echantillon: 10
+  bien_places_min: 0.7

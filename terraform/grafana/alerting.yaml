@@ -1,0 +1,139 @@
+# Alertes de La gazette (TD 8), provisionnees : elles se changent dans git, pas dans
+# l'interface. Chaque regle decrit un symptome vu par le lecteur, a un destinataire (le canal
+# de l'equipe) et un runbook (docs/runbook.md).
+#
+# Le webhook vient de la variable d'environnement ALERT_WEBHOOK_URL (Secret m2ops-alert),
+# jamais de git. Format Discord ; pour Slack, changer `type: discord` en `type: slack`.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: equipe-gazette
+    receivers:
+      - uid: gazette-webhook
+        type: discord
+        settings:
+          url: $ALERT_WEBHOOK_URL
+          use_discord_username: false
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: equipe-gazette
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: la-gazette
+    folder: M2Ops
+    interval: 1m
+    rules:
+      - uid: edition-non-publiee
+        title: "Pas d'edition publiee a 7 h 30"
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          gravite: critique
+        annotations:
+          summary: "La gazette du jour n'est pas publiee alors qu'il est plus de 7 h 30."
+          runbook_url: "https://github.com/Adam-Blf/Projet-M2OPS/blob/main/docs/runbook.md#1-pas-dedition-publiee-a-7-h-30"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: m2ops-pg
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: >-
+                SELECT CASE WHEN (now() AT TIME ZONE 'Europe/Paris')::time >= '07:30'
+                AND NOT EXISTS (SELECT 1 FROM editions
+                  WHERE jour = (now() AT TIME ZONE 'Europe/Paris')::date AND statut = 'publiee')
+                THEN 1 ELSE 0 END AS en_defaut
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+
+      - uid: collecte-en-panne
+        title: "Aucune collecte reussie depuis 2 h"
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          gravite: critique
+        annotations:
+          summary: "Aucune source n'a repondu avec succes depuis plus de 2 heures."
+          runbook_url: "https://github.com/Adam-Blf/Projet-M2OPS/blob/main/docs/runbook.md#2-aucune-collecte-reussie-depuis-2-h"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: m2ops-pg
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: >-
+                SELECT CASE WHEN coalesce(max(quand) FILTER (WHERE statut IN ('ok', 'not_modified')),
+                  'epoch') < now() - interval '2 hours' THEN 1 ELSE 0 END AS en_defaut
+                FROM collectes
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+
+      - uid: modele-recale-ou-derive
+        title: "Modele recale ou en derive deux jours de suite"
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          gravite: avertissement
+        annotations:
+          summary: "Les runs de themes sont recales ou en revue depuis deux jours."
+          runbook_url: "https://github.com/Adam-Blf/Projet-M2OPS/blob/main/docs/runbook.md#3-modele-recale-ou-en-derive"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: m2ops-pg
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: >-
+                SELECT CASE WHEN count(DISTINCT (debut AT TIME ZONE 'Europe/Paris')::date) >= 2
+                THEN 1 ELSE 0 END AS en_defaut FROM runs
+                WHERE etape = 'themes' AND verdict IN ('recale', 'revue')
+                AND debut > now() - interval '48 hours'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]

@@ -93,26 +93,23 @@ ne fait pas une source.
 
 ### Couverture et ligne éditoriale
 
-Deux règles de sélection, posées par l'équipe :
+Règles de sélection, révisées au TD 3 (2026-11-28) :
 
-1. **Deux sources minimum par région**, avec au moins un titre qui couvre
-   réellement la région et non un flux national filtré au mieux. Une région qui
-   n'atteint pas le seuil est signalée comme telle plutôt que complétée par une
-   source de complaisance.
-2. **Aucun média d'extrême droite.** Sont écartés Rivarol, Minute, Présent,
-   Valeurs actuelles, Livre Noir, Frontières, France-Soir et équivalents. On privilégie la
-   diversité des natures : quotidien régional, édition locale d'un gratuit
-   national, média d'enquête local.
+1. **Tout le territoire, au département près.** Chaque département de métropole et
+   d'outre-mer est couvert par au moins une source principale : quotidien régional,
+   France 3 (13 régions), une station ici (44), média indépendant local. 101 sur 101.
+2. **Tout l'éventail politique.** La gazette mesure de quoi parle la presse française :
+   l'écarter d'un bord fausserait la mesure. Les titres nationaux vont de la gauche
+   radicale (Frustration, Politis) à l'extrême droite (Boulevard Voltaire), en passant par
+   le centre, la droite libérale et conservatrice, et le service public. Cette décision
+   remplace la règle du TD 1 qui écartait les médias d'extrême droite. La colonne
+   `orientation` de `sources.csv` est indicative et n'entre dans aucun calcul.
+3. **Des sources de secours.** Une URL de secours par titre quand elle existe, et des
+   éditions départementales (actu.fr, Le Parisien) qui ne prennent le relais que si une
+   source principale de leur département s'endort.
 
-Ce que la contrainte produit, honnêtement : les treize régions métropolitaines
-atteignent le seuil, avec cinq sources régionales en Bretagne, en
-Bourgogne-Franche-Comté, en Grand Est et en Nouvelle-Aquitaine, et sept en
-Occitanie. En outre-mer, la Guadeloupe, la Martinique et La Réunion en ont deux ou
-trois ; la Guyane n'en a qu'une (Blada, France-Guyane et Mo'News injoignables) et
-Mayotte une seule (Mayotte Hebdo, Le Journal de Mayotte et Kwezi injoignables).
-Pour combler ces deux-là il faudrait une source payante ou un accès négocié :
-deux options hors de portée d'un budget zéro, et le seuil est donc signalé plutôt
-que maquillé.
+Le détail, les 190 sources et les titres écartés (robots.txt, 403, pas de flux) sont dans
+[donnees.md](donnees.md).
 
 La règle de contenu est la même partout : **titre, extrait court, lien, date**.
 Jamais le corps de l'article, jamais de copie qui dispenserait de cliquer.
@@ -129,8 +126,8 @@ machine, sans budget, et qui se teste.
 | Stockage | MongoDB, `articles_bruts` puis `articles_propres` | Un document JSON par article tel que publié, puis une collection nettoyée, et un index unique sur l'URL canonique : la déduplication est tenue par la base, pas par le code |
 | Requêtes | DuckDB | Analyse SQL en colonnes sans serveur, sur l'export Parquet des documents du jour ; DuckDB ne lit pas MongoDB directement, l'export est une étape assumée du pipeline |
 | Qualité | Polars et pytest | Transformations rapides et contrôles exécutables en CI |
-| Thèmes | TF-IDF, analyse sémantique latente, KMeans | Déterministe, interprétable, sans modèle à télécharger ; voie d'amélioration par encodeur de phrases, comparée dans MLflow |
-| Suivi du modèle | MLflow, suivi d'expériences et registre | Chaque entraînement laisse une trace relisible : hyperparamètres, métriques, version retenue, et l'édition cite celle qui l'a produite |
+| Thèmes | Encodeur de phrases multilingue (paraphrase-multilingual-MiniLM-L12-v2, CPU, fastembed) et HDBSCAN | Révisé au TD 5 sur mesures réelles : silhouette 0,34 contre 0,07 pour KMeans sur TF-IDF, et HDBSCAN trouve seul le nombre de thèmes du jour. Détail dans [mlops.md](mlops.md) |
+| Suivi du modèle | Table `runs` dans PostgreSQL (TD 5), registre `versions_modele` (TD 6) | Révisé au TD 5 : même traçabilité que MLflow (données, paramètres, métriques, artefacts), sans un service de plus à faire tourner ni à sauvegarder, et requêtable par Grafana |
 | Service du modèle | FastAPI et joblib, en conteneur | Le modèle versionné est servi derrière une route HTTP, image épinglée sur la version du jour, jamais sur `latest` |
 | Livraison | Markdown et JSON datés | Lisible par un humain, consommable par la supervision |
 | Ordonnancement | CronJob Kubernetes | L'heure de 7 h est décrite dans un manifeste versionné, pas dans une crontab de machine |
@@ -226,6 +223,14 @@ et testées. Forme : documents JSON pour le brut (les champs changent d'un
 éditeur à l'autre), export Parquet daté pour l'analyse DuckDB. Rétention : brut
 purge au-delà de trente jours, éditions archivées avec leur version de modèle.
 ### 4. Regrouper des textes (automatique)
+
+> **Révisé au TD 5 (2026-11-28), sur mesures réelles.** Le plan ci-dessous est celui du TD 1.
+> Mesuré sur 2 193 articles réels : KMeans sur vecteurs a une silhouette de 0,07 et coupe les
+> sujets au hasard ; un encodeur multilingue avec HDBSCAN atteint 0,34 et produit des thèmes
+> lisibles (Bardella et le RN, récession du PIB, législatives espagnoles). HDBSCAN laisse une
+> part d'articles hors thème, assumée : un article isolé n'est pas un thème, et l'édition le
+> garde dans sa rubrique « autres titres ». Le suivi passe par une table `runs` plutôt que
+> MLflow. Le choix retenu, ses paramètres et ses métriques : [mlops.md](mlops.md).
 
 Méthode automatique : chaque matin, après la collecte et le stockage dans
 `articles_propres`, un script de regroupement non supervisé détecte les thèmes

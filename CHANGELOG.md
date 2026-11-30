@@ -1,0 +1,128 @@
+# Changelog
+
+Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
+
+## [1.0.0] - 2026-11-30 - TD 10, livraison
+
+### Ajoute
+- Rapport technique `docs/rapport.md` rendu en `docs/rapport.pdf` (`scripts/rapport.py`,
+  FPDF2), avec la table des 17 criteres en annexe : pour chacun, la section du rapport et
+  le fichier du depot qui y repond.
+- README reecrit : lancement en deux commandes, schema d'architecture reel, planning des
+  CronJobs, les dix TD, la CI/CD, la stack, les liens vers `docs/`, les badges d'etat.
+
+### Modifie
+- Integration des branches TD 2 a TD 10 sur `main` en une livraison unique et relue.
+
+### Retire
+- `CI-CD-SECURITE.md` (racine) : analyse obsolete d'une ancienne CI (sans gitleaks ni
+  trivy, depuis implementes). La securite vit dans `docs/securite.md` et `docs/ci-cd.md`.
+
+## [0.9.0] - 2026-11-28 - TD 9 (part non-infra)
+
+### Ajoute
+- `docs/securite.md` : inventaire des secrets (ou ils vivent, d'ou ils viennent, comment
+  les faire tourner) et chiffrement verifie (212 sources sur 212 en HTTPS, edition en HTTP
+  interne, base `sslmode: disable` sur reseau prive). L'infrastructure en code (Terraform,
+  reconstruction chronometree, cout, optimisation) est portee par Emilien.
+
+## [0.8.0] - 2026-11-28 - TD 8
+
+### Ajoute
+- Supervision Grafana : tableau de bord « La gazette, supervision » genere par
+  `scripts/gen_dashboard.py` (edition du jour, etapes, sources, machine, modele, securite),
+  provisionne et verrouille (`allowUiUpdates: false`).
+- Alertes provisionnees (`terraform/grafana/alerting.yaml`) : edition non publiee a 7 h 30,
+  collecte en panne depuis 2 h, modele recale deux jours de suite ; chacune avec son
+  `runbook_url`. Point de contact webhook (secret `m2ops-alert`).
+- Prometheus et node-exporter (`terraform/monitoring.tf`) : metriques machine (CPU, memoire,
+  disque) et fichiers `.prom` des etapes via le collecteur textfile, gardees 15 jours.
+- Table `collectes` (migration 007), une ligne par source et par passage.
+- Sauvegarde de la base : CronJob `backup` a 7 h 20 (`pg_dump --clean`, 14 gardees),
+  restauration decrite dans `docs/runbook.md`.
+- CI : scan de secrets (gitleaks) et scan de l'image (trivy, CVE critiques et hautes).
+- `docs/runbook.md`, `docs/deploiement.md`.
+
+### Corrige
+- Le dossier `data/metrics` est declare `Directory` (proprietaire 1000) : cree par k3s il
+  serait a root et les jobs ne pourraient plus y ecrire.
+
+## [0.7.0] - 2026-11-28 - TD 7
+
+### Ajoute
+- Edition du matin en HTML et JSON, controles bloquants en sortie, archive et URL stable.
+- Enchainement `python -m src.matin` (CronJob `matin` a 6 h 50, remplace `themes`), metriques
+  de duree et de volume, table `editions` (migration 006).
+- Deployment `edition` (nginx non root, lecture seule, NodePort 30080), service compose.
+- `docs/exploitation.md`, `docs/journal.md`, `docs/ci-cd.md`, `docs/infra.md`, contrat de sortie.
+
+### Corrige
+- Le registre refuse un jeu de parametres incomplet ; l'edition ne lit que les runs de la
+  version en production.
+
+## [0.6.0] - 2026-11-28 - TD 6
+
+### Ajoute
+- Evaluation automatique a seuils et regle de derive (`config/evaluation.yaml`), verdict par run.
+- Registre `versions_modele` et journal `registre_evenements` (migration 005), relectures.
+- Promotion automatique des candidats, recalage, retour arriere par commande.
+- Evaluation dans la CI sur l'instantane des vecteurs d'hier (`src/eval_ci.py`).
+- `GIT_SHA` dans l'image, `docs/fiche-modele.md`.
+
+### Corrige
+- Les noms de themes gardent leurs accents.
+
+## [0.5.0] - 2026-11-28 - TD 5
+
+### Ajoute
+- Vectorisation multilingue sur CPU (fastembed) avec cache en base (`embeddings`).
+- Regroupement HDBSCAN et nommage c-TF-IDF, parametres dans `config/clustering.yaml`.
+- Tables `runs`, `themes`, `articles_themes` (migration 004) ; chaque run trace.
+- CronJob `themes` a 6 h 50, service compose `themes`, `docs/mlops.md`.
+
+### Modifie
+- Choix revise sur mesures : encodeur et HDBSCAN plutot que TF-IDF et KMeans, table `runs`
+  plutot que MLflow (cadrage annote).
+
+## [0.4.0] - 2026-11-28 - TD 4
+
+### Ajoute
+- Normalisation des articles (`src/normalize.py`), une fonction pure et un test par transformation.
+- 14 regles d'exclusion identifiees (`src/rules.py`), dedoublonnage exact et approche (Jaccard).
+- Tables `articles_propres` et `rejets` (migration 003), tracabilite propre -> brut -> source.
+- Nettoyage `python -m src.clean`, rapport de qualite du jour en Markdown et JSON.
+- Controles de qualite sur les donnees reelles, metriques Prometheus, alerte webhook.
+- CronJob `clean` (15 min apres chaque collecte), Secret `m2ops-alert`, service compose `clean`.
+- Purge des rapports de plus de 90 jours.
+
+### Modifie
+- R06 limitee aux bulletins meteo dates, rubrique Jeux retiree de R10, controle de taux de
+  rejet limite aux regles de contenu (voir docs/qualite.md).
+
+## [0.3.0] - 2026-11-28 - TD 3 complete
+
+### Ajoute
+- Schema versionne : `migrations/NNN_*.sql`, `src/migrate.py`, table `schema_migrations`.
+- Table `sources` : derniere reussite, echecs consecutifs, ETag, mise en sommeil au 3e echec,
+  reveil manuel (`python -m src.sources_state --reveiller NOM`).
+- Sources de secours : URL de secours par titre, editions departementales activees si une
+  principale dort.
+- `sources.csv` refait : 190 sources, 101 departements, tout l'eventail politique, colonnes
+  `departements`, `media`, `orientation`, `role`, `acces_secours`.
+- `scripts/verifier_sources.py` : verification HTTP, robots.txt et items de chaque flux.
+- Tests : source en panne (serveur local 503), zero doublon et migrations contre PostgreSQL.
+- `docs/donnees.md` (contrat et dictionnaire), `docs/qualite.md` (dix pollueurs reels).
+
+### Modifie
+- Collecte toutes les 30 min, toutes les sources (Terraform `collect_schedule`, `sources`).
+- CI : service PostgreSQL pour les tests base.
+
+### Corrige
+- `robots.txt` demande dans le schema du flux (et non toujours en https).
+- Cache `robots.txt` : `hote:port` remplace par un nom de fichier valide sous Windows.
+
+## [0.2.0] - 2026-11-20 - TD 3 V1 (Emilien)
+- Collecte quotidienne, purge J+7, deploiement k3s par Terraform, Grafana, CI ghcr.io.
+
+## [0.1.0] - 2026-11-13 - TD 1 et TD 2
+- Cadrage, architecture, sources, socle conteneurs et CI.
