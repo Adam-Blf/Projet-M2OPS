@@ -23,15 +23,19 @@ Le serveur du projet n'intervient à aucun moment : tout se passe chez GitHub.
   │                 │                                │                          │
   │── git push ────►│                                │                          │
   │                 │ lit .github/workflows/ci.yml   │                          │
-  │                 │ « push sur dev_emilien ? oui » │                          │
+  │                 │ « push sur main ? oui »        │                          │
   │                 │── démarre une VM Ubuntu ──────►│                          │
+  │                 │   + un PostgreSQL jetable      │                          │
   │                 │                                │ 1. récupère le code      │
   │                 │                                │ 2. installe Python 3.12  │
   │                 │                                │ 3. installe les dépend.  │
   │                 │                                │ 4. lint                  │
-  │                 │                                │ 5. tests                 │
-  │                 │                                │ 6. docker build          │
-  │                 │                                │ 7. docker push ─────────►│ image rangée
+  │                 │                                │ 5. tests (avec la base)  │
+  │                 │                                │ 6. évalue le modèle      │
+  │                 │                                │ 7. gitleaks (secrets)    │
+  │                 │                                │ 8. docker build          │
+  │                 │                                │ 9. trivy (failles)       │
+  │                 │                                │ 10. docker push ────────►│ image rangée
   │                 │◄── résultat (vert / rouge) ────│                          │
   │                 │     la VM est détruite         ✕                          │
 ```
@@ -114,7 +118,22 @@ d'autres ne peut pas casser la CI sans prévenir.
 
 Si une commande se termine en erreur, l'étape devient rouge et tout s'arrête.
 
-### f. Étape 6 : construire l'image
+### e bis. Étapes 6 et 7 : évaluer le modèle, chercher des secrets
+
+```yaml
+- run: python -m src.eval_ci tests/fixtures/eval/vecteurs-hier.npz   # TD 6
+- uses: gitleaks/gitleaks-action@v2                                   # TD 8
+```
+
+L'évaluation regroupe les vecteurs d'hier avec `config/clustering.yaml` du commit et
+compare les métriques aux seuils de `config/evaluation.yaml` : une configuration qui
+dégrade les thèmes rend la PR rouge. gitleaks relit tout l'historique (d'où
+`fetch-depth: 0` au checkout) et bloque au premier secret commité.
+
+Les tests tournent contre un vrai PostgreSQL, déclaré dans `services:` : une base
+jetable démarrée à côté du job et détruite avec lui.
+
+### f. Étape 8 : construire l'image
 
 ```bash
 IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"   # Adam-Blf/Projet-M2OPS → adam-blf/projet-m2ops
@@ -143,7 +162,7 @@ docker build -t $IMAGE:$SHA -t $IMAGE:$DATE-$SHA -t $IMAGE:$BRANCHE \
 
 Pour un push sur `main`, on ajoute aussi le tag `:latest`.
 
-### g. Étape 7 : publier
+### g. Étape 10 : publier (après le scan trivy, étape 9)
 
 ```yaml
 - if: github.event_name != 'pull_request'     # pas pour une PR

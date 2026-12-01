@@ -168,7 +168,10 @@ docs/         la documentation (voir ci-dessous)
 | Fichier | Sujet |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | le schema d'ensemble et ce qui circule |
+| [`docs/cadrage.md`](docs/cadrage.md) | la note de cadrage du TD 1 et ses revisions |
 | [`docs/ci-cd.md`](docs/ci-cd.md) | la strategie d'integration continue, le delai commit vers edition |
+| [`docs/ci-github.md`](docs/ci-github.md) | la CI expliquee bloc par bloc |
+| [`docs/tables-sources-passages.md`](docs/tables-sources-passages.md) | l'etat des sources et l'historique des passages |
 | [`docs/donnees.md`](docs/donnees.md) | le contrat de donnees, le dictionnaire des champs, la tracabilite |
 | [`docs/qualite.md`](docs/qualite.md) | les regles d'exclusion et le rapport de qualite |
 | [`docs/mlops.md`](docs/mlops.md) | le regroupement, les runs, le registre, la derive |
@@ -176,10 +179,13 @@ docs/         la documentation (voir ci-dessous)
 | [`docs/exploitation.md`](docs/exploitation.md) | le tableau de bord, les alertes, les metriques |
 | [`docs/runbook.md`](docs/runbook.md) | la conduite a tenir en cas d'incident |
 | [`docs/deploiement.md`](docs/deploiement.md) | le deploiement sur le cluster |
+| [`docs/terraform-syntaxe.md`](docs/terraform-syntaxe.md) | la syntaxe Terraform utilisee, pour qui decouvre HCL |
 | [`docs/infra.md`](docs/infra.md) | l'infrastructure en code, la reconstruction, le cout |
 | [`docs/securite.md`](docs/securite.md) | l'inventaire des secrets et le chiffrement verifie |
 | [`docs/journal.md`](docs/journal.md) | le journal de bord des intersessions |
 | [`docs/rapport.pdf`](docs/rapport.pdf) | le rapport technique et la table des 17 criteres |
+| [`docs/rapports/`](docs/rapports/README.md) | un rapport par TD, en PDF et en Markdown, pour expliquer l'existant |
+| [`docs/pipeline.md`](docs/pipeline.md) | instantane de la V1 au 23/11 (historique) |
 
 ## Securite
 
@@ -187,7 +193,7 @@ Aucun secret dans le depot ni dans une image : tout est injecte par l'environnem
 
 ## Tests
 
-103 tests, dont des tests contre un vrai PostgreSQL (service de la CI) : migrations, zero doublon, etat des sources. En local, `bin/test` lance la suite contre une base jetable.
+107 tests, dont des tests contre un vrai PostgreSQL (service de la CI) : migrations, zero doublon, etat des sources. En local, `bin/test` lance la suite contre une base jetable.
 
 ## Equipe et licence
 

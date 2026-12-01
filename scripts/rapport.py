@@ -28,6 +28,18 @@ GRIS = (90, 96, 104)
 FOND_TETE = (242, 244, 248)
 
 
+def _sans_bitmaps(font, dest: Path) -> None:
+    """Enregistre la police sans ses tables bitmap (EBLC, EBDT, EBSC).
+
+    Les polices Windows embarquent des bitmaps pour l'écran, que fpdf2 2.8 refuse
+    (« EBLC+EBDT color font is not supported »). Les contours vectoriels suffisent au PDF.
+    """
+    for table in ("EBLC", "EBDT", "EBSC"):
+        if table in font:
+            del font[table]
+    font.save(str(dest))
+
+
 def _font_dir() -> Path:
     d = os.environ.get("FONT_DIR")
     if d:
@@ -37,16 +49,16 @@ def _font_dir() -> Path:
         # extrait Cambria du .ttc vers un cache, a cote du PDF
         cache = RACINE / "docs" / ".fonts-cache"
         cache.mkdir(parents=True, exist_ok=True)
-        if not (cache / "Cambria.ttf").exists():
-            from fontTools.ttLib import TTCollection
+        from fontTools.ttLib import TTCollection, TTFont
 
-            TTCollection(str(win / "cambria.ttc")).fonts[0].save(str(cache / "Cambria.ttf"))
+        if not (cache / "Cambria.ttf").exists():
+            _sans_bitmaps(TTCollection(str(win / "cambria.ttc")).fonts[0], cache / "Cambria.ttf")
         paires = [("cambriab.ttf", "Cambria-Bold.ttf"), ("cambriai.ttf", "Cambria-Italic.ttf"),
                   ("cambriaz.ttf", "Cambria-BoldItalic.ttf"), ("calibrib.ttf", "Calibri-Bold.ttf"),
                   ("calibri.ttf", "Calibri.ttf")]
         for s, d2 in paires:
             if not (cache / d2).exists():
-                (cache / d2).write_bytes((win / s).read_bytes())
+                _sans_bitmaps(TTFont(str(win / s)), cache / d2)
         return cache
     raise SystemExit("Polices introuvables : definir FONT_DIR (Cambria*.ttf, Calibri*.ttf).")
 

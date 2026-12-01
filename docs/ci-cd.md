@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   C["commit sur une branche"] --> PR["PR (/ship)"]
-  PR --> CI["CI : lint, tests avec PostgreSQL,<br/>évaluation du modèle, build"]
+  PR --> CI["CI : lint, tests avec PostgreSQL,<br/>évaluation du modèle, gitleaks, build, trivy"]
   CI -->|rouge| X["pas de merge"]
   CI -->|verte| M["merge sur main"]
   M --> I["image publiée sur ghcr.io<br/>tags sha, date-sha, latest"]
@@ -16,9 +16,11 @@ flowchart LR
 | Étape | Outil | Ce qui bloque |
 |---|---|---|
 | lint | ruff, flake8 | une erreur de style ou un import inutile |
-| tests | pytest, 100 tests dont les tests base contre un vrai PostgreSQL | un test rouge |
+| tests | pytest, 107 tests dont les tests base contre un vrai PostgreSQL | un test rouge |
 | évaluation du modèle | `python -m src.eval_ci` sur l'instantané des vecteurs d'hier | une configuration recalée |
+| secrets | gitleaks sur tout l'historique | un secret commité |
 | build | `docker build` avec `GIT_SHA` | une image qui ne se construit pas |
+| scan de l'image | trivy, CVE critiques et hautes corrigeables | une faille corrigeable |
 | publication | ghcr.io, jamais depuis une PR | seulement après merge |
 
 Alternatives écartées : GitLab CI (le dépôt est sur GitHub), Jenkins (un serveur de plus à
@@ -36,7 +38,7 @@ dont le run porte le nouveau code (`runs.code_version`).
 
 | Mesure | Valeur |
 |---|---|
-| durée de la CI | à mesurer au premier merge |
+| durée de la CI sur `main` | 1 min 42 s à 1 min 57 s (trois merges des 30/11 et 01/12) |
 | délai commit vers édition | à mesurer au premier déploiement sur la machine d'Emilien |
 
 Le délai est dominé par l'attente de 6 h 50 : un merge à 10 h n'arrive dans l'édition que le

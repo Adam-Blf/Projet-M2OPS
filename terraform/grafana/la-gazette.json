@@ -497,28 +497,62 @@
       "options": {}
     },
     {
+      "type": "table",
+      "title": "Passages de collecte et de purge (7 jours)",
+      "id": 15,
+      "description": "Une ligne par exécution (table passages). Une ligne restée en_cours signale un processus tué en route.",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "m2ops-pg"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "\nSELECT debut AS \"début\", tache AS \"tâche\", statut, sources_ok AS \"sources ok\",\n  sources_erreur AS \"sources en erreur\", articles_ajoutes AS \"ajoutés\",\n  articles_supprimes AS \"supprimés\", duree_s AS \"durée (s)\", erreur\nFROM passages WHERE debut > now() - interval '7 days' ORDER BY debut DESC"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "m2ops-pg"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
       "type": "row",
       "title": "La machine",
-      "id": 15,
+      "id": 16,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 32
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "CPU utilisé (%)",
-      "id": 16,
+      "id": 17,
       "description": "",
       "gridPos": {
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 25
+        "y": 33
       },
       "targets": [
         {
@@ -546,13 +580,13 @@
     {
       "type": "timeseries",
       "title": "Mémoire utilisée (%)",
-      "id": 17,
+      "id": 18,
       "description": "",
       "gridPos": {
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 25
+        "y": 33
       },
       "targets": [
         {
@@ -580,13 +614,13 @@
     {
       "type": "gauge",
       "title": "Disque utilisé (%)",
-      "id": 18,
+      "id": 19,
       "description": "",
       "gridPos": {
         "h": 6,
         "w": 4,
         "x": 12,
-        "y": 25
+        "y": 33
       },
       "targets": [
         {
@@ -634,13 +668,13 @@
     {
       "type": "stat",
       "title": "Taille de la base",
-      "id": 19,
+      "id": 20,
       "description": "",
       "gridPos": {
         "h": 6,
         "w": 4,
         "x": 16,
-        "y": 25
+        "y": 33
       },
       "targets": [
         {
@@ -670,13 +704,13 @@
     {
       "type": "stat",
       "title": "Coût consommé",
-      "id": 20,
+      "id": 21,
       "description": "Machine d'Emilien, accord du jury : aucun coût d'hébergement (docs/infra.md)",
       "gridPos": {
         "h": 6,
         "w": 4,
         "x": 20,
-        "y": 25
+        "y": 33
       },
       "targets": [
         {
@@ -706,26 +740,26 @@
     {
       "type": "row",
       "title": "Le modèle, 30 derniers jours",
-      "id": 21,
+      "id": 22,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 39
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "Silhouette",
-      "id": 22,
+      "id": 23,
       "description": "",
       "gridPos": {
         "h": 7,
         "w": 6,
         "x": 0,
-        "y": 32
+        "y": 40
       },
       "targets": [
         {
@@ -753,13 +787,13 @@
     {
       "type": "timeseries",
       "title": "Part de bruit",
-      "id": 23,
+      "id": 24,
       "description": "",
       "gridPos": {
         "h": 7,
         "w": 6,
         "x": 6,
-        "y": 32
+        "y": 40
       },
       "targets": [
         {
@@ -789,13 +823,13 @@
     {
       "type": "timeseries",
       "title": "Nombre de thèmes",
-      "id": 24,
+      "id": 25,
       "description": "",
       "gridPos": {
         "h": 7,
         "w": 6,
         "x": 12,
-        "y": 32
+        "y": 40
       },
       "targets": [
         {
@@ -823,13 +857,13 @@
     {
       "type": "stat",
       "title": "Version en service",
-      "id": 25,
+      "id": 26,
       "description": "",
       "gridPos": {
         "h": 3,
         "w": 6,
         "x": 18,
-        "y": 32
+        "y": 40
       },
       "targets": [
         {
@@ -857,13 +891,13 @@
     {
       "type": "table",
       "title": "Derniers verdicts",
-      "id": 26,
+      "id": 27,
       "description": "",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 35
+        "y": 43
       },
       "targets": [
         {
@@ -891,26 +925,26 @@
     {
       "type": "row",
       "title": "Sécurité et conformité",
-      "id": 27,
+      "id": 28,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 47
       },
       "panels": []
     },
     {
       "type": "stat",
       "title": "Bruts au-delà de la rétention (7 j)",
-      "id": 28,
+      "id": 29,
       "description": "Objectif 0 : la purge de 7 h 30 tourne (un jour de marge)",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 40
+        "y": 48
       },
       "targets": [
         {
@@ -955,13 +989,13 @@
     {
       "type": "stat",
       "title": "Extraits plus longs que 200 caractères",
-      "id": 29,
+      "id": 30,
       "description": "",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 40
+        "y": 48
       },
       "targets": [
         {
@@ -1006,13 +1040,13 @@
     {
       "type": "stat",
       "title": "Sources endormies",
-      "id": 30,
+      "id": 31,
       "description": "",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 40
+        "y": 48
       },
       "targets": [
         {
@@ -1057,13 +1091,13 @@
     {
       "type": "text",
       "title": "Secrets et images",
-      "id": 31,
+      "id": 32,
       "description": "",
       "gridPos": {
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 40
+        "y": 48
       },
       "targets": [
         {

@@ -120,6 +120,16 @@ WHERE rejete_le > now() - interval '24 hours' GROUP BY regle, source_id ORDER BY
 LIMIT 30""")], 14, y, 10, 10),
     ]
     y += 10
+    panels += [
+        panel("table", "Passages de collecte et de purge (7 jours)", [sql("A", """
+SELECT debut AS "début", tache AS "tâche", statut, sources_ok AS "sources ok",
+  sources_erreur AS "sources en erreur", articles_ajoutes AS "ajoutés",
+  articles_supprimes AS "supprimés", duree_s AS "durée (s)", erreur
+FROM passages WHERE debut > now() - interval '7 days' ORDER BY debut DESC""")],
+              0, y, 24, 8, desc="Une ligne par exécution (table passages). Une ligne "
+              "restée en_cours signale un processus tué en route."),
+    ]
+    y += 8
     panels.append(row("La machine", y))
     y += 1
     panels += [

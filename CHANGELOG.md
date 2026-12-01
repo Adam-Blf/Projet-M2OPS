@@ -2,6 +2,33 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.2.0] - 2026-12-01 - Fusion des branches, rapports par TD
+
+### Ajoute
+- Table `passages` (migration 008) : une ligne par collecte ou purge, statut `ok`,
+  `partiel` ou `echec` (`storage.start_passage`, `finish_passage`,
+  `collect.statut_passage`). Venue de `dev_emilien`, tests dans `tests/test_passages.py`.
+- Panneau « Passages de collecte et de purge (7 jours) » sur le tableau de bord.
+- `docs/rapports/` : un rapport par TD, en PDF a la charte EFREI et en Markdown, generes
+  depuis `docs/rapports/pdf/contenu.py` (`python docs/rapports/pdf/build.py`).
+- `requirements-docs.txt` : dependances de generation des PDF (fpdf2, pillow, fonttools,
+  pymupdf), jusque-la non declarees.
+
+### Change
+- Toutes les branches fusionnees dans `main` : `feat/discord-bot`, `td9/securite`,
+  `td6/evaluation-registre`, `td2/socle-ci`, `dev_emilien`. Pour `dev_emilien`, l'ecriture
+  de `sources` reste celle de `src/sources_state.py` (schema inline et `upsert_source`
+  retires, doublon de la migration 002).
+- `docs/ci-cd.md`, `docs/ci-github.md` : les dix etapes reelles de la CI (evaluation,
+  gitleaks, trivy), duree mesuree sur `main`. `docs/pipeline.md` marque comme instantane
+  du 23/11. `docs/tables-sources-passages.md` reecrit pour le schema fusionne.
+- Rapport : 107 tests, quatre tags d'image ; PDF regenere.
+
+### Corrige
+- `scripts/rapport.py` ne generait plus le PDF avec fpdf2 2.8 (tables bitmap de Cambria) :
+  elles sont retirees a l'extraction.
+- Le registre refuse un jeu de parametres incomplet (branche `td6/evaluation-registre`).
+
 ## [1.1.0] - 2026-11-30 - Bot Discord
 
 ### Ajoute

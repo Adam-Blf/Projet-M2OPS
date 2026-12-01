@@ -1,7 +1,13 @@
 # La pipeline M2Ops de bout en bout
 
 Résumé de tout le chemin, du code écrit sur une branche jusqu'aux articles
-visibles dans Grafana. État au 23/11/2026.
+visibles dans Grafana. État au 23/11/2026, avant les TD 4 à 10.
+
+> **Instantané historique.** Cette page décrit la V1 (collecte et purge) telle qu'elle
+> tournait le 23/11 sur la branche `dev_emilien`. Depuis, tout est fusionné dans `main`
+> (01/12) : `sources` et `passages` sont en service (migrations 002 et 008), la CI ajoute
+> l'évaluation du modèle, gitleaks et trivy, et les TD 4 à 10 sont livrés. L'état courant
+> est dans `docs/architecture.md`, `docs/ci-cd.md` et `docs/rapports/`.
 
 Légende : ✅ en service, 🟡 prêt, pas encore en production, ⏳ à venir
 
@@ -156,19 +162,6 @@ articles) et le 23/11 (134). La base garde exactement 7 jours.
 
 ## La suite
 
-**Pour finir ce qui est en cours** :
-
-1. 🟡 commit et push des tables `sources` / `passages` (la CI publie la nouvelle image) ;
-2. ⏳ mettre cette image en production dans k3s ;
-3. ⏳ ajouter deux panneaux Grafana : « état des sources » et « passages ».
-
-**Les prochaines boîtes du pipeline (TD 4 à 9)** :
-
-| TD | Ce qui s'ajoute |
-|---|---|
-| TD 4 | règles d'exclusion, table `articles_propres`, rapport de qualité |
-| TD 5 | regroupement des articles en thèmes, chaque run tracé |
-| TD 6 | évaluation automatique du modèle, registre de versions, retour arrière |
-| TD 7 | l'édition de 7 h, publiée sans geste humain |
-| TD 8 | alertes (vers ntfy), runbook, sauvegarde restaurée |
-| TD 9 | reconstruction de zéro, chronométrée |
+Les points ouverts au 23/11 (tables `sources` et `passages`, image en production,
+panneaux Grafana) sont traités. Les TD 4 à 10 sont décrits un par un dans
+`docs/rapports/`.

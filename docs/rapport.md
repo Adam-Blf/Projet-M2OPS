@@ -128,8 +128,8 @@ a chaque push sur `main` et a chaque pull request vers `main`. Dans l'ordre :
 6. scan de l'image (`trivy`, CVE critiques et hautes, corrigeables) ;
 7. publication sur `ghcr.io`, jamais depuis une pull request.
 
-Les images portent trois tags : `YYYYMMDDHHMMSS-sha`, le nom de branche, et `latest` sur
-`main`, pour qu'on sache toujours d'ou vient une image qui tourne.
+Les images portent quatre tags : le sha court, `YYYYMMDDHHMMSS-sha`, le nom de branche, et
+`latest` sur `main`, pour qu'on sache toujours d'ou vient une image qui tourne.
 
 **Ce qui bloque.** La branche `main` est protegee : le check `build-and-test` est exige et
 le `push --force` est interdit. Une CI rouge (un test qui casse, une regle de lint, un
@@ -323,7 +323,7 @@ Couvre : chapitre 6, critere C8.2.
 | Cout d'hebergement | minimal | 0 euro (machine d'Emilien, accord du jury) | oui |
 | Reproductibilite | tout en code | 100 % Terraform depuis le TD 3 ; 9 versions taguees | oui |
 
-La chaine d'integration compte 103 tests automatises, dont les tests base contre un vrai
+La chaine d'integration compte 107 tests automatises, dont les tests base contre un vrai
 PostgreSQL (service de la CI) : migrations appliquees, regle de zero doublon, mise en sommeil
 des sources, parseur sur fixture enregistree, controles qualite, retour arriere du registre.
 L'image tourne avec un utilisateur non root et des mises a jour de securite du systeme
@@ -382,7 +382,7 @@ depot qui y repondent. C'est la premiere page a lire avec le depot ouvert.
 | 1 | C7.1 | Veille pour identifier les solutions efficaces | 2 | note de veille TD 1, `docs/architecture.md` |
 | 2 | C7.1 | Containerisation et ordonnancement mobilises | 2, 7 | `Dockerfile`, `terraform/cronjobs.tf` |
 | 3 | C7.2 | Livraison rapide et fiable (delai mesure) | 3 | `.github/workflows/ci.yml`, `docs/ci-cd.md` |
-| 4 | C7.2 | Tests automatises integres | 3 | `tests/` (103 tests), etape Tests de la CI |
+| 4 | C7.2 | Tests automatises integres | 3 | `tests/` (107 tests), etape Tests de la CI |
 | 5 | C7.2 | Erreurs humaines reduites par l'automatisation | 3, 7 | CI, `.env` hors depot, `terraform/` |
 | 6 | C7.3 | Automatisation, gestion efficace des donnees | 4 | `src/collect.py`, `src/clean.py`, `migrations/` |
 | 7 | C7.3 | Qualite, securite, conformite garanties | 4 | `src/rules.py`, `src/controls.py`, `docs/qualite.md` |
