@@ -1,0 +1,14 @@
+# Sans ALERT_WEBHOOK_URL : aucun point de contact. Un contact point Discord sans URL
+# empechait Grafana de demarrer (incident du 01/12, docs/journal.md).
+#
+# Retirer un contact point du provisioning ne l'efface pas de la base de Grafana, qui
+# persiste sur le volume : on le supprime explicitement et on remet l'arbre de
+# politiques par defaut. Les alertes restent visibles dans Alerting > Alert rules.
+apiVersion: 1
+
+deleteContactPoints:
+  - orgId: 1
+    uid: gazette-webhook
+
+resetPolicies:
+  - 1

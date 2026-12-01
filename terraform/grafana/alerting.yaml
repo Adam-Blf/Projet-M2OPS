@@ -2,11 +2,11 @@
 # l'interface. Chaque regle decrit un symptome vu par le lecteur et pointe vers son runbook
 # (docs/runbook.md).
 #
-# Pas de point de contact pour l'instant (01/12) : le contact point Discord exigeait une
-# URL de webhook, et sans elle Grafana refusait de demarrer. Les alertes passent en
-# `firing` dans l'interface Grafana (Alerting > Alert rules) et sur le tableau de bord.
-# Pour rebrancher un canal, rajouter ici `contactPoints` et `policies`, avec l'URL lue
-# depuis ALERT_WEBHOOK_URL (Secret m2ops-alert), jamais depuis git.
+# Ce fichier ne porte que les regles. Le point de contact est dans un fichier a part,
+# choisi par terraform/grafana.tf : contact-discord.yaml si ALERT_WEBHOOK_URL est
+# renseigne, contact-aucun.yaml sinon (un contact point Discord sans URL empechait
+# Grafana de demarrer, incident du 01/12). Sans point de contact, une alerte se lit
+# dans Grafana, Alerting > Alert rules, a l'etat Firing.
 apiVersion: 1
 
 groups:

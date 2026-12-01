@@ -9,10 +9,18 @@ locals {
     dashboard   = "${path.module}/grafana/m2ops-articles.json"
     gazette     = "${path.module}/grafana/la-gazette.json"
     alerting    = "${path.module}/grafana/alerting.yaml"
+    contact     = local.grafana_contact_file
   }
   grafana_role_sql = file("${path.module}/sql/grafana_ro.sql")
 
-  # Empreinte des fichiers de provisioning : si l'un change, le pod Grafana est recree.
+  # Point de contact des alertes : Discord si ALERT_WEBHOOK_URL est renseigne, sinon
+  # aucun. Grafana refuse de demarrer sur un contact point Discord sans URL.
+  grafana_contact_file = (var.alert_webhook_url != ""
+    ? "${path.module}/grafana/contact-discord.yaml"
+  : "${path.module}/grafana/contact-aucun.yaml")
+
+  # Empreinte des fichiers de provisioning : si l'un change (ou si le point de contact
+  # bascule), le pod Grafana est recree.
   grafana_checksum = sha256(join("", [for f in values(local.grafana_files) : file(f)]))
 }
 
@@ -183,7 +191,8 @@ resource "kubernetes_config_map_v1" "grafana_dashboards" {
   }
 }
 
-# Alertes provisionnees (TD 8) : regles, point de contact et politique, dans git.
+# Alertes provisionnees (TD 8) : les regles, et le point de contact choisi plus haut
+# (Discord, ou aucun avec purge de l'ancien), dans git.
 resource "kubernetes_config_map_v1" "grafana_alerting" {
   metadata {
     name      = "grafana-alerting"
@@ -191,6 +200,7 @@ resource "kubernetes_config_map_v1" "grafana_alerting" {
   }
   data = {
     "alerting.yaml" = file(local.grafana_files.alerting)
+    "contact.yaml"  = file(local.grafana_files.contact)
   }
 }
 
@@ -278,7 +288,8 @@ resource "kubernetes_deployment_v1" "grafana" {
               name = kubernetes_secret_v1.grafana.metadata[0].name
             }
           }
-          # ALERT_WEBHOOK_URL, lu par alerting.yaml : le webhook ne passe jamais par git
+          # ALERT_WEBHOOK_URL, lu par grafana/contact-discord.yaml quand il est renseigne :
+          # le webhook ne passe jamais par git
           env_from {
             secret_ref {
               name = kubernetes_secret_v1.alert.metadata[0].name
