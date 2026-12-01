@@ -2,7 +2,18 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
-## [1.3.1] - 2026-12-01 - Les autres pays a l'international
+## [1.4.0] - 2026-12-01 - Une gazette qui se lit comme un brief
+
+### Ajoute
+- Nouveau design de l'edition (direction « Brief » validee par Adam) : titres en Anybody,
+  texte en Literata, une couleur par rubrique (contraste AA mesure en clair et en sombre),
+  sommaire de rubriques en pastilles, sujet de tete en pleine largeur puis cartes en grille,
+  chiffres mis en avant, articles repliables, « En bref » numerote. Style dans
+  `src/gazette_css.py`.
+- Les polices sont servies a cote des pages (`editions/fonts/`), copiees par `publish`, jamais
+  depuis un CDN. CSP de nginx : `font-src 'self'` ajoute (`terraform/edition.tf`).
+
+ - 2026-12-01 - Les autres pays a l'international
 
 ### Corrige
 - Les legislatives espagnoles sortaient en Politique : 21 etiquettes RSS International contre
