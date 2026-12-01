@@ -14,7 +14,7 @@ resource "kubernetes_config_map_v1" "edition_nginx" {
         root /usr/share/nginx/html;
         index index.html;
         add_header X-Content-Type-Options nosniff always;
-        add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'" always;
+        add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'" always;
         location = /edition.json { add_header Cache-Control "no-cache" always; }
         location / { try_files $uri $uri/ =404; }
       }

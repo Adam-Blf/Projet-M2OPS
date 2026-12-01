@@ -132,7 +132,17 @@ def test_render_html_groupe_par_rubrique_et_echappe_le_bref():
         {"titre": "x", "lien": "javascript:alert(1)", "source": "Le Dauphiné"}]}]
     page = render_html(ed)
     assert "<h2>Sport</h2>" in page and "<h2>En bref</h2>" in page
+    assert 'href="#sport"' in page and 'id="sport"' in page            # sommaire par rubrique
+    assert "fonts/anybody.woff2" in page
+    assert "https://" not in page.split("<style>")[1].split("</style>")[0]
     assert "&lt;b&gt;Incendie" in page and 'href="#"' in page
+
+
+def test_publish_pose_les_polices_a_cote_des_pages(tmp_path):
+    from src.publish import publish
+    publish(bonne_edition(), tmp_path)
+    assert (tmp_path / "editions" / "fonts" / "anybody.woff2").stat().st_size > 10_000
+    assert (tmp_path / "editions" / "fonts" / "literata.woff2").exists()
 
 
 def test_un_bref_trop_vieux_bloque_aussi():
