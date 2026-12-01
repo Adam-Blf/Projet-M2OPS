@@ -33,6 +33,17 @@ def test_rubrique_rss_ramene_les_libelles_libres_a_huit():
     assert rubrique_rss("") is None
 
 
+def test_un_autre_pays_va_a_l_international_avant_la_politique():
+    """Le cas du 01/12 : les legislatives espagnoles etaient rangees en Politique."""
+    assert rubrique_rss("Espagne") == "International"
+    assert rubrique_rss("Monde - Politique") == "International"
+    assert rubrique_rss("Politique") == "Politique"
+    assert rubrique_rss("Machine à café") is None      # « chine » seul, pas dans un mot
+    assert rubrique_rss("Indemnisation") is None
+    assert rubrique_rss("Chine") == "International"
+    assert rubrique_rss("Inde") == "International"
+
+
 def test_un_groupe_d_accidents_sans_lien_est_coupe_en_histoires():
     """Le cas du 01/12 : trois accidents en trois lieux, proches par le genre seulement."""
     titres = ["Un piéton renversé à Die", "Collision mortelle près de Kehl",
@@ -83,6 +94,17 @@ def test_rubrique_vote_puis_centre_le_plus_proche():
     centres = rubric_centres(x, rss)
     assert rubrique([0, 1], x, rss, centres) == "Sport"          # vote net
     assert rubrique([3, 4], x, rss, centres) == "Politique"      # sans etiquette : centre
+
+
+def test_une_avance_franche_sans_majorite_l_emporte_sur_le_centre():
+    """21 votes International contre 11 Politique sur 74 titres : sous les 40 %, mais net."""
+    n = 10
+    x = _unit([[0, 1]] * n)                       # centre le plus proche : Politique
+    rss = ["International"] * 3 + ["Politique"] * 2 + [None] * 5
+    centres = {"Politique": np.array([0.0, 1.0]), "International": np.array([1.0, 0.0])}
+    assert rubrique(list(range(n)), x, rss, centres) == "International"
+    egal = ["International"] * 3 + ["Politique"] * 3 + [None] * 4
+    assert rubrique(list(range(n)), x, egal, centres) == "Politique"  # pas d'avance : centre
 
 
 def test_un_nom_frequent_dans_une_seule_affaire_n_est_pas_generique():

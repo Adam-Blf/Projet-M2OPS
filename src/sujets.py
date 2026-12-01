@@ -24,12 +24,15 @@ RUBRIQUES = ("Politique", "International", "Économie", "Société", "Justice", 
 
 # rubriques RSS (texte libre, 356 valeurs le 01/12) ramenees a huit ; premier motif gagnant.
 # La justice passe avant les faits divers : un proces national n'est pas un fait divers.
+# L'international passe avant la politique : « Monde - Politique » parle d'un autre pays.
 REGLES = (
     ("Justice", r"justice|proc[eè]s|tribunal|judiciaire"),
     ("Faits divers", r"fait|divers|accident|police|insolite|drame"),
-    ("Politique", r"politi|[ée]lection|pr[ée]sidentielle|gouvernement"),
     ("International", r"international|monde|europe|afrique|am[ée]rique|moyen-orient|ukraine"
-                      r"|asie|guerre"),
+                      r"|asie|guerre|[ée]tranger|espagne|italie|allemagne|royaume-uni|[ée]tats-unis"
+                      r"|\bchine|russie|isra[ëe]l|\biran\b|liban|syrie|gaza"
+                      r"|\binde\b|japon|br[ée]sil"),
+    ("Politique", r"politi|[ée]lection|pr[ée]sidentielle|gouvernement"),
     ("Économie", r"[ée]conom|conso|agricult|emploi|entreprise|bourse|immobilier|social"),
     ("Sport", r"sport|football|rugby|basket|tennis|cyclisme|handball|ligue"),
     ("Culture", r"culture|m[ée]dias|loisir|cin[ée]ma|musique|livre|people|divertissement"),
@@ -188,11 +191,16 @@ def rubric_centres(x: np.ndarray, rss: list[str | None]) -> dict[str, np.ndarray
 
 def rubrique(members: list[int], x: np.ndarray, rss: list[str | None],
              centres: dict[str, np.ndarray]) -> str:
-    """Vote des rubriques RSS s'il est net, sinon le centre de rubrique le plus proche."""
+    """Vote des rubriques RSS s'il est net ou nettement en tete, sinon le centre de rubrique le
+    plus proche."""
     votes = Counter(rss[i] for i in members if rss[i])
     if votes:
         nom, n = votes.most_common(1)[0]
         if n >= max(2, 0.4 * len(members)):
+            return nom
+        # pas de majorite nette mais une avance franche : 21 votes contre 11 sur l'Espagne
+        second = votes.most_common(2)[1][1] if len(votes) > 1 else 0
+        if n >= 3 and n >= 1.5 * second:
             return nom
     if not centres:
         return "Société"
