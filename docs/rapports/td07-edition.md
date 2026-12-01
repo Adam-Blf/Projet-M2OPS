@@ -35,6 +35,14 @@ Jouer l'enchaînement hors de 7 h :
 python -m src.matin --hors-horaire
 ```
 
+## La mise en service du 1er décembre
+
+Emilien a déployé la v1.2.1. Deux pannes sont apparues et ont été corrigées le jour même, chacune par une PR avec son test. La base, créée par la V1, gardait une ancienne table sources (migration 009). Les fichiers de l'édition étaient écrits en 600 et nginx ne pouvait pas les lire (v1.3.0).
+
+La première édition de production a été publiée à 12 h 06 avec 2 343 articles, et 165 sources lues sans erreur sur 168. Le commit du correctif datait de 11 h 47, soit 19 minutes entre un commit et une édition qui l'embarque, tâches lancées à la main. En marche normale, ce délai est borné par l'édition du lendemain à 6 h 50.
+
+Depuis la v1.3.0, l'édition suit le modèle d'une revue de presse. Chaque sujet est une seule histoire, rangée dans une rubrique, avec pour titre l'article le plus représentatif, un résumé de deux extraits attribués et le nombre de médias qui en parlent. Les faits divers locaux passent dans « En bref ».
+
 ## Ce qui reste
 
-Emilien doit lancer bin/tf apply sur servemilien, puis noter la première édition de 7 h dans le journal de bord. Le délai complet entre un commit et l'édition se mesurera à ce moment-là. La durée de la CI, elle, est déjà mesurée.
+Vérifier l'édition automatique de 6 h 50 le 02/12, la première au nouveau format, et la noter dans le journal de bord.

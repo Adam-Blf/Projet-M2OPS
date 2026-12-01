@@ -10,7 +10,7 @@ META_COMMUNE = [
     ("Module", "Projet M2Ops, La gazette"),
     ("Promotion", "M2 Data Engineering et IA, 2026-2027"),
     ("Dépôt", "github.com/Adam-Blf/Projet-M2OPS"),
-    ("État décrit", "branche main au 1er décembre 2026"),
+    ("État décrit", "branche main au 1er décembre 2026, v1.3.0"),
 ]
 
 TDS = []
@@ -245,6 +245,26 @@ td(5, "td05-themes", "Regrouper par thèmes (MLOps 1)", "1er décembre 2026, mat
        ("p", "Cette mesure a fait réviser le cadrage. KMeans imposait un nombre de thèmes et "
              "mélangeait les sujets. Quant à MLflow, la table runs donne la même traçabilité sans "
              "serveur à héberger, et Grafana la lit directement."),
+       ("h1", "La refonte du 1er décembre"),
+       ("p", "La première édition en production a montré la limite. L'encodeur rapproche le "
+             "genre d'un article, pas son histoire, et HDBSCAN fabriquait des rubriques. Un thème "
+             "« accidents » réunissait un piéton tué à Die et un routier blessé près de Kehl, la "
+             "Coupe de France de football côtoyait le XV de France. Nous avons gardé le modèle et "
+             "l'algorithme, et ajouté trois règles déterministes dans src/sujets.py."),
+       ("table", ["Règle", "Mesure sur les 2 353 articles du 01/12"],
+        [["Découpage par noms propres partagés",
+          "plus aucun titre de rugby dans la Coupe de France"],
+         ["Nom générique = présent dans plus de 4 groupes",
+          "Sarkozy n'est plus traité comme générique"],
+         ["Rattachement du bruit par nom propre",
+          "procès Sarkozy : 71 titres sur 74 regroupés, contre 23"],
+         ["Rubrique par vote RSS, sinon centre appris",
+          "environ 32 histoires sur 40 bien classées"]],
+        [2.2, 2.4], "Tableau 2. Les règles ajoutées et ce qu'elles ont changé"),
+       ("p", "Deux essais ont été écartés le même jour, chiffres à l'appui. La méthode leaf de "
+             "HDBSCAN laissait 51 titres sur Sarkozy au bruit. L'encodeur mpnet a mis 70 minutes "
+             "à vectoriser les articles, contre 6 pour MiniLM, pour le même nombre d'histoires. "
+             "Pas de LLM non plus, puisque le TD 5 demande un seul modèle et un seul algorithme."),
        ("code", "python -m src.themes_run\n\n"
                 "SELECT run_id, debut, n_articles, hash_entree,\n"
                 "       metriques->>'silhouette' AS silhouette\n"
@@ -303,8 +323,13 @@ td(6, "td06-evaluation", "Évaluer, versionner, déployer le modèle (MLOps 2)",
        ("p", "Le 01/12, la barrière de la CI donne une silhouette de 0,3317 et un plus gros "
              "thème à 1,5 % des articles. Le retour arrière a été joué de la v7 à la v6 puis "
              "de nouveau à la v7, sur de vrais articles."),
-       ("h1", "Écarts"),
-       ("p", "Aucun."),
+       ("p", "La refonte du 01/12 sert de démonstration grandeur nature. La nouvelle "
+             "configuration entre dans le registre comme candidate au prochain run, est évaluée "
+             "contre les seuils, puis promue sans geste manuel si elle les tient."),
+       ("h1", "Ce qui reste"),
+       ("p", "La relecture humaine n'a pas encore été faite sur un vrai run. C'est elle qui "
+             "aurait vu les rubriques de faits divers, quand les seuils donnaient un verdict "
+             "ok avec une silhouette de 0,35. Elle est à faire sur le premier run de la v1.3.0."),
    ])
 
 # ---------------------------------------------------------------------- TD 7
@@ -344,10 +369,22 @@ td(7, "td07-edition", "Livrer la gazette : l'édition de 7 h", "18 janvier 2027 
              "Le premier enchaînement complet, joué le 28/11 sur la base de démonstration, a "
              "donné 30 thèmes et 2 770 articles couverts, avec un regroupement en 12 secondes."),
        ("code", "python -m src.matin --hors-horaire", "Jouer l'enchaînement hors de 7 h"),
+       ("h1", "La mise en service du 1er décembre"),
+       ("p", "Emilien a déployé la v1.2.1. Deux pannes sont apparues et ont été corrigées le jour "
+             "même, chacune par une PR avec son test. La base, créée par la V1, gardait une "
+             "ancienne table sources (migration 009). Les fichiers de l'édition étaient écrits "
+             "en 600 et nginx ne pouvait pas les lire (v1.3.0)."),
+       ("p", "La première édition de production a été publiée à 12 h 06 avec 2 343 articles, "
+             "et 165 sources lues sans erreur sur 168. Le commit du correctif datait de 11 h 47, "
+             "soit 19 minutes entre un commit et une édition qui l'embarque, tâches lancées à la "
+             "main. En marche normale, ce délai est borné par l'édition du lendemain à 6 h 50."),
+       ("p", "Depuis la v1.3.0, l'édition suit le modèle d'une revue de presse. Chaque sujet "
+             "est une seule histoire, rangée dans une rubrique, avec pour titre l'article le "
+             "plus représentatif, un résumé de deux extraits attribués et le nombre de médias "
+             "qui en parlent. Les faits divers locaux passent dans « En bref »."),
        ("h1", "Ce qui reste"),
-       ("p", "Emilien doit lancer bin/tf apply sur servemilien, puis noter la première édition "
-             "de 7 h dans le journal de bord. Le délai complet entre un commit et l'édition se "
-             "mesurera à ce moment-là. La durée de la CI, elle, est déjà mesurée."),
+       ("p", "Vérifier l'édition automatique de 6 h 50 le 02/12, la première au nouveau format, "
+             "et la noter dans le journal de bord."),
    ])
 
 # ---------------------------------------------------------------------- TD 8
@@ -390,7 +427,10 @@ td(8, "td08-supervision", "Surveiller et administrer", "18 janvier 2027 (livré 
         "collecteur textfile garde leur dernière valeur entre deux exécutions.", "info"),
        ("h1", "Ce qui reste"),
        ("p", "La panne simulée et la restauration ont été faites en local. Il faudra les "
-             "rejouer en production sur servemilien, une fois le déploiement passé."),
+             "rejouer en production. Depuis le 01/12, le point de contact Discord n'est "
+             "provisionné que si ALERT_WEBHOOK_URL est renseigné, car sans URL Grafana refusait "
+             "de démarrer. Tant que le webhook manque, les alertes se lisent dans Grafana. "
+             "La sauvegarde, seul job sans limite mémoire, en a maintenant une de 256 Mio."),
    ])
 
 # ---------------------------------------------------------------------- TD 9
@@ -411,8 +451,9 @@ td(9, "td09-iac", "L'infrastructure en code", "10 février 2027 (livré en grand
          ["Commande de déploiement", "bin/tf, docs/deploiement.md", "fait"],
          ["Reconstruction chronométrée", "docs/deploiement.md", "à faire"],
          ["Inventaire et coût", "docs/infra.md", "fait"],
-         ["Chiffrement", "docs/securite.md", "en transit vérifié, au repos à écrire"],
-         ["Revue de dérive", "terraform plan, docs/exploitation.md", "à planifier"]],
+         ["Chiffrement", "docs/securite.md", "transit chiffré, disque non chiffré"],
+         ["Optimisation chiffrée", "docs/infra.md", "fait"],
+         ["Revue de dérive", "docs/infra.md, docs/exploitation.md", "planifiée chaque lundi"]],
         [1.4, 2.4, 0.8], "Tableau 1. Livrables du TD 9"),
        ("h1", "Comment l'expliquer"),
        ("p", "Rien n'est cliqué. La base, les CronJobs, l'édition, Grafana, Prometheus, les rôles "
@@ -428,11 +469,17 @@ td(9, "td09-iac", "L'infrastructure en code", "10 février 2027 (livré en grand
        ("code", "bin/tf init -upgrade\n"
                 "bin/tf plan -out=plan.tfplan     # relire, rien ne doit être détruit sans raison\n"
                 "bin/tf apply plan.tfplan", "Déployer ou reconstruire"),
+       ("p", "Le relevé du 01/12 tranche le chiffrement au repos. Le disque de servemilien est en "
+             "ext4 sans LUKS et n'est pas chiffré. Les articles sont publics, mais l'état "
+             "Terraform "
+             "et le .env contiennent des secrets, et nous l'écrivons comme un risque."),
+       ("p", "Les services permanents utilisent 199 Mio sur 1 536 Mio de limites, soit 13 %. "
+             "Prometheus en prend 30 sur 512. Nous proposons de le passer à 256 Mio, ce qui rend "
+             "3,3 % de la mémoire d'une machine partagée, à confirmer après une semaine."),
        ("h1", "Ce qui reste"),
-       ("p", "La reconstruction de zéro chronométrée, idéalement faite par une autre équipe, "
-             "l'état du chiffrement au repos (disque de l'hôte chiffré ou non), la revue de "
-             "dérive planifiée et une optimisation chiffrée. Tout dépend de servemilien et "
-             "revient à Emilien, qui tient l'état Terraform."),
+       ("p", "La reconstruction de zéro chronométrée, idéalement par une autre équipe. Emilien "
+             "doit aussi lancer bin/tf apply une fois pour le cache du modèle et la limite de la "
+             "sauvegarde."),
    ])
 
 # ---------------------------------------------------------------------- TD 10

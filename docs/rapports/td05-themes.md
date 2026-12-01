@@ -32,6 +32,21 @@ Le run écrit sa ligne dans runs avec l'empreinte sha256 des articles en entrée
 
 Cette mesure a fait réviser le cadrage. KMeans imposait un nombre de thèmes et mélangeait les sujets. Quant à MLflow, la table runs donne la même traçabilité sans serveur à héberger, et Grafana la lit directement.
 
+## La refonte du 1er décembre
+
+La première édition en production a montré la limite. L'encodeur rapproche le genre d'un article, pas son histoire, et HDBSCAN fabriquait des rubriques. Un thème « accidents » réunissait un piéton tué à Die et un routier blessé près de Kehl, la Coupe de France de football côtoyait le XV de France. Nous avons gardé le modèle et l'algorithme, et ajouté trois règles déterministes dans src/sujets.py.
+
+| Règle | Mesure sur les 2 353 articles du 01/12 |
+|---|---|
+| Découpage par noms propres partagés | plus aucun titre de rugby dans la Coupe de France |
+| Nom générique = présent dans plus de 4 groupes | Sarkozy n'est plus traité comme générique |
+| Rattachement du bruit par nom propre | procès Sarkozy : 71 titres sur 74 regroupés, contre 23 |
+| Rubrique par vote RSS, sinon centre appris | environ 32 histoires sur 40 bien classées |
+
+*Tableau 2. Les règles ajoutées et ce qu'elles ont changé*
+
+Deux essais ont été écartés le même jour, chiffres à l'appui. La méthode leaf de HDBSCAN laissait 51 titres sur Sarkozy au bruit. L'encodeur mpnet a mis 70 minutes à vectoriser les articles, contre 6 pour MiniLM, pour le même nombre d'histoires. Pas de LLM non plus, puisque le TD 5 demande un seul modèle et un seul algorithme.
+
 Lancer un run et le retrouver :
 
 ```

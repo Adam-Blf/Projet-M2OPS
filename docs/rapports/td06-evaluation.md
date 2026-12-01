@@ -48,6 +48,8 @@ python -m src.eval_ci tests/fixtures/eval/vecteurs-hier.npz
 
 Le 01/12, la barrière de la CI donne une silhouette de 0,3317 et un plus gros thème à 1,5 % des articles. Le retour arrière a été joué de la v7 à la v6 puis de nouveau à la v7, sur de vrais articles.
 
-## Écarts
+La refonte du 01/12 sert de démonstration grandeur nature. La nouvelle configuration entre dans le registre comme candidate au prochain run, est évaluée contre les seuils, puis promue sans geste manuel si elle les tient.
 
-Aucun.
+## Ce qui reste
+
+La relecture humaine n'a pas encore été faite sur un vrai run. C'est elle qui aurait vu les rubriques de faits divers, quand les seuils donnaient un verdict ok avec une silhouette de 0,35. Elle est à faire sur le premier run de la v1.3.0.
