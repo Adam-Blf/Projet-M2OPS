@@ -2,11 +2,15 @@
 
 Le schema vit dans migrations/NNN_*.sql (voir src/migrate.py)."""
 
+import json
 import os
 import time
 
 import psycopg2
 from psycopg2.extras import execute_values
+
+# Statuts d'une source qui comptent comme un succes (le flux a repondu normalement).
+SOURCE_SUCCES = ("ok", "not_modified")
 
 
 def connect(retries: int = 5, delay: float = 2.0):
@@ -94,3 +98,44 @@ def purge_articles(conn, days: int, dry_run: bool = False) -> int:
         cur.execute("DELETE FROM collectes WHERE quand < now() - make_interval(days => %s)",
                     (days,))
         return deleted
+
+
+def start_passage(conn, run_id: str, tache: str, debut, sources_total: int | None = None) -> int:
+    """Ouvre un passage (statut en_cours) et retourne son id."""
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO passages (run_id, tache, debut, statut, sources_total)
+            VALUES (%s, %s, %s, 'en_cours', %s)
+            RETURNING id
+            """,
+            (run_id, tache, debut, sources_total),
+        )
+        return cur.fetchone()[0]
+
+
+def finish_passage(conn, passage_id: int, statut: str, fin, duree_s: float, **valeurs) -> None:
+    """Ferme un passage. `valeurs` : sources_ok, sources_erreur, articles_ajoutes,
+    articles_supprimes, details (dict), erreur."""
+    details = valeurs.get("details")
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE passages SET statut = %s, fin = %s, duree_s = %s,
+                sources_ok = %s, sources_erreur = %s, articles_ajoutes = %s,
+                articles_supprimes = %s, details = %s, erreur = %s
+            WHERE id = %s
+            """,
+            (
+                statut,
+                fin,
+                duree_s,
+                valeurs.get("sources_ok"),
+                valeurs.get("sources_erreur"),
+                valeurs.get("articles_ajoutes"),
+                valeurs.get("articles_supprimes"),
+                json.dumps(details, ensure_ascii=False) if details is not None else None,
+                valeurs.get("erreur"),
+                passage_id,
+            ),
+        )

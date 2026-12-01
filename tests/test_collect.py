@@ -112,3 +112,14 @@ def test_domaine_injoignable_est_une_erreur(tmp_path):
         r = collect.process_source(client, make_ctx(tmp_path), SOURCE)
     assert r["status"] == "error" and "RobotsUnreachable" in r["error"]
     assert not (tmp_path / "state" / "robots").exists()  # pas de cache d'une panne
+
+
+def test_statut_passage():
+    ok = {"status": "ok"}
+    inchange = {"status": "not_modified"}
+    erreur = {"status": "error"}
+    robots = {"status": "skipped_robots"}
+    assert collect.statut_passage([ok, inchange]) == ("ok", 2, 0)
+    assert collect.statut_passage([ok, erreur]) == ("partiel", 1, 1)
+    assert collect.statut_passage([erreur, robots]) == ("echec", 0, 2)
+    assert collect.statut_passage([]) == ("ok", 0, 0)

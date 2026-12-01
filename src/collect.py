@@ -6,7 +6,11 @@ Pour chaque source :
   3. sauvegarde la reponse brute AVANT de la parser :
      data/raw/AAAA-MM-JJ/<source>/HHMMSS.xml.gz (ecriture atomique) ;
   4. parse et insere titre, extrait, lien, date dans `articles_bruts` ;
-  5. ajoute une ligne a data/logs/fetch_log.jsonl.
+  5. met a jour sa ligne dans la table `sources` (etat actuel de la source) ;
+  6. ajoute une ligne a data/logs/fetch_log.jsonl.
+
+Le run entier est trace dans la table `passages` (une ligne ouverte au debut,
+fermee a la fin ; elle reste "en_cours" si le run est tue avant).
 
 L'echec d'une source ne bloque jamais les autres.
 
@@ -238,6 +242,7 @@ def process_source(client: httpx.Client, ctx: Context, source: dict) -> dict:
         entry["bozo"] = parsed["bozo"]
         entry["items"] = len(articles)
         entry["items_valides"] = sum(1 for a in articles if a["date"])
+        # dates ISO 8601 UTC de meme format : l'ordre alphabetique est l'ordre chronologique
 
         # 3) base, puis seulement l'etat HTTP (sinon un echec base ferait perdre
         #    les articles au prochain run, qui recevrait un 304)
@@ -314,6 +319,22 @@ def _file_states(root: Path) -> dict[str, dict]:
     return out
 
 
+def statut_passage(results: list[dict]) -> tuple[str, int, int]:
+    """Statut d'un passage de collecte : (statut, sources_ok, sources_erreur).
+
+    ok = toutes les sources ont repondu normalement, echec = aucune,
+    partiel = entre les deux. Une source ignoree (robots.txt) compte comme un echec :
+    la gazette n'a pas ses articles.
+    """
+    nb_ok = sum(1 for r in results if r["status"] in storage.SOURCE_SUCCES)
+    nb_erreur = len(results) - nb_ok
+    if nb_erreur == 0:
+        return "ok", nb_ok, nb_erreur
+    if nb_ok == 0:
+        return "echec", nb_ok, nb_erreur
+    return "partiel", nb_ok, nb_erreur
+
+
 def select_sources(sources: list[dict], names: list[str], limit: int | None) -> list[dict]:
     if names:
         wanted = {n.casefold() for n in names}
@@ -344,12 +365,14 @@ def main(argv=None) -> int:
         return 1
 
     conn = None
+    passage_id = None
     if not args.dry_run:
         try:
             conn = storage.connect()
             storage.ensure_schema(conn)
             sources_state.sync(conn, sources)
             states = sources_state.load(conn)
+            passage_id = storage.start_passage(conn, run_id, "collecte", now_utc(), len(sources))
         except Exception as exc:
             log("run_error", run_id=run_id, error=f"base injoignable : {exc}".strip())
             return 1
@@ -368,8 +391,6 @@ def main(argv=None) -> int:
         follow_redirects=True,
     ) as client:
         results = [process_source(client, ctx, s) for s in sources]
-    if conn is not None:
-        conn.close()
 
     counts: dict[str, int] = {}
     for r in results:
@@ -383,6 +404,23 @@ def main(argv=None) -> int:
         "duration_s": round(time.monotonic() - t0, 1),
         "sources_endormies": sorted(r["source"] for r in results if r["status"] == "sleeping"),
     }
+    if conn is not None:
+        statut, nb_ok, nb_erreur = statut_passage(results)
+        try:
+            storage.finish_passage(
+                conn,
+                passage_id,
+                statut,
+                now_utc(),
+                summary["duration_s"],
+                sources_ok=nb_ok,
+                sources_erreur=nb_erreur,
+                articles_ajoutes=summary["articles_inseres"],
+                details={"statuts": counts},
+            )
+        except Exception as exc:
+            log("run_error", run_id=run_id, error=f"passage non enregistre : {exc}".strip())
+        conn.close()
     append_jsonl(root / "logs" / "runs.jsonl", summary)
     log("run_end", **{k: v for k, v in summary.items() if k != "ts"})
     failed = counts.get("error", 0) + counts.get("error_endormie", 0)
