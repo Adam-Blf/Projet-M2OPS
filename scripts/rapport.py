@@ -8,6 +8,12 @@ Polices : Cambria (corps) et Calibri (titres), lues dans C:/Windows/Fonts (ou FO
 Elles sont proprietaires Microsoft : ni commitees, ni redistribuees ; seul le PDF l'est,
 avec la police incorporee. Sur une machine sans ces polices, definir FONT_DIR vers un dossier
 qui contient Cambria*.ttf et Calibri*.ttf.
+
+Exemplaire remis au jury : le depot est public, les numeros etudiants n'y sont donc jamais
+ecrits. RAPPORT_EQUIPE remplace la ligne d'equipe et RAPPORT_OUT choisit le fichier de sortie,
+le temps d'un rendu :
+
+    RAPPORT_EQUIPE="..." RAPPORT_OUT=~/Desktop/rapport.pdf python scripts/rapport.py
 """
 
 import os
@@ -20,7 +26,7 @@ from fpdf.fonts import FontFace
 
 RACINE = Path(__file__).resolve().parent.parent
 SRC = RACINE / "docs" / "rapport.md"
-OUT = RACINE / "docs" / "rapport.pdf"
+OUT = Path(os.environ.get("RAPPORT_OUT") or RACINE / "docs" / "rapport.pdf")
 
 ENCRE = (0, 19, 41)      # bleu nuit EFREI
 OR = (212, 164, 55)      # or des filets
@@ -67,6 +73,7 @@ class Rapport(FPDF):
     def header(self):
         if self.page_no() == 1:
             return
+        self.set_y(9)  # au-dessus du filet : sinon l'en-tete tombe sur le premier titre
         self.set_font("Cambria", "", 8)
         self.set_text_color(*GRIS)
         self.cell(0, 6, "La gazette - Rapport technique M2Ops", align="L")
@@ -177,7 +184,11 @@ def render():
     _register(pdf, font_dir)
     pdf.set_font("Cambria", "", 10.5)
 
-    lines = SRC.read_text(encoding="utf-8").splitlines()
+    texte = SRC.read_text(encoding="utf-8")
+    if os.environ.get("RAPPORT_EQUIPE"):
+        texte = re.sub(r"^Équipe : .*?\. ", os.environ["RAPPORT_EQUIPE"].rstrip(".") + ". ",
+                       texte, count=1, flags=re.M)
+    lines = texte.splitlines()
     # couverture : premier # (titre), premier ## (sous-titre), paragraphes jusqu'au premier ---
     titre = sous_titre = None
     intro, i = [], 0
@@ -191,7 +202,10 @@ def render():
             i += 1
             break
         elif ln.strip():
-            intro.append(ln.strip())
+            if intro and lines[i - 1].strip():  # meme paragraphe : on recolle les lignes
+                intro[-1] += " " + ln.strip()
+            else:
+                intro.append(ln.strip())
         i += 1
     _cover(pdf, titre, sous_titre, intro)
 
@@ -241,6 +255,8 @@ def render():
             pdf.ln(4)
         elif s.startswith("## "):
             _flush_para(pdf, buf)
+            if pdf.will_page_break(30):  # pas de titre orphelin en bas de page
+                pdf.add_page()
             pdf.ln(2)
             pdf.set_font("Calibri", "B", 16)
             pdf.set_text_color(*ENCRE)
