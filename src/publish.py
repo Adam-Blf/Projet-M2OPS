@@ -16,8 +16,8 @@ from pathlib import Path
 
 from src.utils import PARIS, atomic_write_bytes, data_dir
 
-MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre",
-        "octobre", "novembre", "decembre"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+        "octobre", "novembre", "décembre"]
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 
 CSS = """
@@ -31,8 +31,12 @@ header{border-bottom:3px double var(--encre);padding-bottom:1rem;margin-bottom:1
 h1{font-size:2.6rem;line-height:1;margin:0;letter-spacing:-.02em}
 .date{color:var(--doux);margin-top:.4rem}.date::first-letter{text-transform:uppercase}
 section{border-bottom:1px solid var(--trait);padding:1.1rem 0}
-h2{font-size:1.25rem;margin:0 0 .5rem}
-h2 small{color:var(--doux);font-weight:normal;font-size:.85rem}
+h2{font-size:.85rem;margin:0 0 .6rem;text-transform:uppercase;letter-spacing:.12em;
+color:var(--accent)}
+article{margin:.2rem 0 1rem}h3{font-size:1.2rem;line-height:1.3;margin:0 0 .4rem}
+h3 small{color:var(--doux);font-weight:normal;font-size:.8rem;white-space:nowrap}
+.bref li{margin:.45rem 0}
+.resume{margin:.2rem 0 .3rem}.portee{color:var(--doux);font-size:.85rem;margin:0 0 .4rem}
 ul{margin:0;padding-left:1.1rem}li{margin:.3rem 0}a{color:var(--encre);text-underline-offset:3px}
 a:hover,a:focus{color:var(--accent)}.src{color:var(--doux);font-size:.85rem}
 footer{color:var(--doux);font-size:.85rem;margin-top:2rem}
@@ -50,15 +54,46 @@ def safe_href(url: str) -> str:
     return html.escape(url, quote=True) if url.startswith(("https://", "http://")) else "#"
 
 
+ORDRE_RUBRIQUES = ("Politique", "International", "Économie", "Société", "Justice", "Sport",
+                   "Culture", "Faits divers", "Autres")
+
+
+def _sujet(th: dict) -> str:
+    e = html.escape
+    items = "".join(
+        f'<li><a href="{safe_href(t["lien"])}" rel="noopener">{e(t["titre"])}</a>'
+        f' <span class="src">{e(t["source"])}</span></li>' for t in th["titres"])
+    n = th.get("nb_sources") or th["taille"]
+    quoi = "médias" if th.get("nb_sources") else "articles"
+    phrases = " ".join(f'{e(p["texte"])} <span class="src">({e(p["source"])})</span>'
+                       for p in th.get("resume") or [])
+    resume = f'<p class="resume">{phrases}</p>' if phrases else ""
+    po = th.get("portee")
+    chiffres = (f'<p class="portee">Repris par {po["medias"]} médias, dont {po["pqr"]} '
+                f'régionaux et {po["pqn"]} nationaux.</p>') if po else ""
+    return (f'<article><h3>{e(th["nom"])} <small>{n} {quoi}</small></h3>'
+            f"{resume}{chiffres}<ul>{items}</ul></article>")
+
+
 def render_html(ed: dict) -> str:
+    """Sujets groupes par rubrique (classes par nombre de medias dans chaque rubrique), puis
+    les faits divers en bref, un titre chacun."""
     e = html.escape
     parts = []
+    rubriques = {}
     for th in ed["themes"]:
+        rubriques.setdefault(th.get("rubrique") or "Autres", []).append(th)
+    for rub in sorted(rubriques, key=lambda r: ORDRE_RUBRIQUES.index(r)
+                      if r in ORDRE_RUBRIQUES else len(ORDRE_RUBRIQUES)):
+        parts.append(f'<section><h2>{e(rub)}</h2>{"".join(_sujet(t) for t in rubriques[rub])}'
+                     "</section>")
+    bref = ed.get("en_bref") or []
+    if bref:
         items = "".join(
-            f'<li><a href="{safe_href(t["lien"])}" rel="noopener">{e(t["titre"])}</a>'
-            f' <span class="src">{e(t["source"])}</span></li>' for t in th["titres"])
-        parts.append(f'<section><h2>{e(th["nom"])} <small>{th["taille"]} articles</small></h2>'
-                     f"<ul>{items}</ul></section>")
+            f'<li><a href="{safe_href(th["titres"][0]["lien"])}" rel="noopener">{e(th["nom"])}</a>'
+            f' <span class="src">{e(th["titres"][0]["source"])}</span></li>'
+            for th in bref if th["titres"])
+        parts.append(f'<section class="bref"><h2>En bref</h2><ul>{items}</ul></section>')
     cov, mod = ed["couverture"], ed["modele"]
     genere = datetime.fromisoformat(ed["genere_le"]).astimezone(PARIS)
     return f"""<!doctype html>

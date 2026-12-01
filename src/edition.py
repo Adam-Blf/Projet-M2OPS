@@ -18,6 +18,8 @@ from pathlib import Path
 import yaml
 
 from src.reader import PROJECT_ROOT
+from src.resume import portee, resume
+from src.themes import headline
 from src.utils import PARIS
 
 CONFIG = PROJECT_ROOT / "config" / "edition.yaml"
@@ -54,16 +56,46 @@ def pick_titles(rows: list[dict], n: int, distinct: bool) -> list[dict]:
     return chosen + rest[: n - len(chosen)]
 
 
+def _plain(row: dict) -> dict:
+    return {k: (v.isoformat() if isinstance(v, datetime) else v)
+            for k, v in row.items() if k not in ("proximite", "extrait")}
+
+
+def split_sections(themes: list[dict], cfg: dict) -> tuple[list[dict], list[dict]]:
+    """Sujets de l'edition et section « En bref », a partir des histoires deja classees.
+
+    Un sujet est une histoire reprise par au moins `sources_min_sujet` medias. Les faits divers
+    et la justice n'y entrent que s'ils deviennent une affaire nationale (`sources_min_rubrique`) ;
+    les autres vont en bref, un titre chacun, sans etre regroupes entre eux. Les histoires d'un
+    seul media restent hors de l'edition."""
+    sujets, bref = [], []
+    par_rubrique: dict[str, int] = {}
+    for th in themes:
+        n = th.get("nb_sources") or len({r["source"] for r in th["_rows"]})
+        rub = th.get("rubrique") or "Autres"
+        fait_divers = rub in ("Faits divers", "Justice")
+        seuil = cfg.get("sources_min_rubrique", {}).get(rub, cfg["sources_min_sujet"])
+        place = (len(sujets) < cfg["themes_max"]
+                 and par_rubrique.get(rub, 0) < cfg["sujets_par_rubrique"])
+        if n >= seuil and place:
+            sujets.append(th)
+            par_rubrique[rub] = par_rubrique.get(rub, 0) + 1
+        elif fait_divers and n >= 2 and len(bref) < cfg["en_bref_max"]:
+            bref.append(th)
+    return sujets, bref
+
+
 def build(conn, now: datetime, cfg: dict) -> dict:
     found = latest_run(conn, now)
     run_id, version = found if found else (None, None)
-    themes = []
+    themes, en_bref = [], []
     with conn, conn.cursor() as cur:
         if run_id:
             cur.execute(
                 """
-                SELECT t.rang, t.nom, t.mots_cles, t.taille, p.titre, p.url_canonique, p.source,
-                       p.type, p.publie_le, a.proximite
+                SELECT t.rang, t.nom, t.mots_cles, t.taille, t.rubrique, t.nb_sources,
+                       p.titre, p.url_canonique, p.source, p.type, p.publie_le, a.proximite,
+                       p.extrait
                 FROM themes t JOIN articles_themes a ON a.theme_id = t.id
                 JOIN articles_propres p ON p.id = a.propre_id
                 WHERE t.run_id = %s ORDER BY t.rang
@@ -71,18 +103,28 @@ def build(conn, now: datetime, cfg: dict) -> dict:
                 (run_id,),
             )
             by_rank: dict[int, dict] = {}
-            for rang, nom, mots, taille, titre, lien, source, typ, publie, prox in cur.fetchall():
+            for (rang, nom, mots, taille, rub, n_src, titre, lien, source, typ, publie,
+                 prox, extrait) in cur.fetchall():
                 th = by_rank.setdefault(rang, {"rang": rang, "nom": nom, "mots_cles": mots,
-                                               "taille": taille, "_rows": []})
+                                               "taille": taille, "rubrique": rub or "Autres",
+                                               "nb_sources": n_src, "_rows": []})
                 th["_rows"].append({"titre": titre, "lien": lien, "source": source, "type": typ,
-                                    "publie_le": publie, "proximite": prox})
-            for rang in sorted(by_rank)[: cfg["themes_max"]]:
-                th = by_rank[rang]
-                picked = pick_titles(th.pop("_rows"), cfg["titres_par_theme"],
-                                     cfg["sources_differentes"])
-                th["titres"] = [{k: (v.isoformat() if isinstance(v, datetime) else v)
-                                 for k, v in r.items() if k != "proximite"} for r in picked]
+                                    "publie_le": publie, "proximite": prox, "extrait": extrait})
+            sujets, bref = split_sections([by_rank[r] for r in sorted(by_rank)], cfg)
+            for th in sujets:
+                # le titre qui sert de manchette n'est pas repete en premier lien
+                rows = th.pop("_rows")
+                th["resume"] = resume(rows, th["nom"], cfg.get("phrases_resume", 2))
+                th["portee"] = portee(rows)
+                autres = [r for r in rows if headline(r["titre"]) != th["nom"]]
+                if len(autres) >= cfg["titres_min_par_theme"]:
+                    rows = autres
+                picked = pick_titles(rows, cfg["titres_par_theme"], cfg["sources_differentes"])
+                th["titres"] = [_plain(r) for r in picked]
                 themes.append(th)
+            for th in bref:
+                th["titres"] = [_plain(r) for r in pick_titles(th.pop("_rows"), 1, True)]
+                en_bref.append(th)
         cur.execute("SELECT count(*), count(DISTINCT source),"
                     " count(DISTINCT source) FILTER (WHERE type = 'PQR'),"
                     " count(DISTINCT source) FILTER (WHERE type = 'PQN')"
@@ -93,6 +135,7 @@ def build(conn, now: datetime, cfg: dict) -> dict:
         "jour": now.astimezone(PARIS).date().isoformat(),
         "genere_le": now.isoformat(timespec="seconds"),
         "themes": themes,
+        "en_bref": en_bref,
         "couverture": {"articles": n_articles, "sources": n_sources, "sources_pqr": n_pqr,
                        "sources_pqn": n_pqn},
         "modele": {"version": version, "run_id": run_id},
@@ -113,6 +156,11 @@ def check(edition: dict, cfg: dict, now: datetime, hors_horaire: bool = False) -
     for th in edition["themes"]:
         if len(th["titres"]) < cfg["titres_min_par_theme"]:
             motifs.append(f"theme {th['rang']} « {th['nom']} » : {len(th['titres'])} titre(s)")
+        for t in th["titres"]:
+            liens.append(t["lien"])
+            if datetime.fromisoformat(t["publie_le"]) < limite:
+                motifs.append(f"article de plus de {c['fraicheur_heures']} h : {t['lien']}")
+    for th in edition.get("en_bref", []):
         for t in th["titres"]:
             liens.append(t["lien"])
             if datetime.fromisoformat(t["publie_le"]) < limite:

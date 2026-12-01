@@ -84,6 +84,36 @@ def name_clusters(texts: list[str], labels: np.ndarray, stopwords: set[str], n_w
     return out
 
 
+# rubrique ou mention en tete de titre : « Justice. », « VÉRIF' - », « EN DIRECT - »...
+_PREFIXE = re.compile(
+    r"^\s*(?:[A-ZÀ-Ý'’ ]{3,25}\s*[-:|]"                       # « VÉRIF' - », « EN DIRECT : »
+    r"|[A-ZÀ-Ý][\wà-ÿ'’-]{2,}(?: [\wà-ÿ'’-]+){0,2}\.)\s+"     # « Justice. », « Coupe de France. »
+)
+
+
+def headline(title: str, max_len: int = 140) -> str:
+    """Titre d'article rendu presentable comme titre de theme : sans rubrique en tete,
+    sans espace superflue, coupe proprement au mot."""
+    t = _PREFIXE.sub("", (title or "").strip(), count=1)
+    t = re.sub(r"\s+", " ", t).strip(" -|:")
+    if len(t) > max_len:
+        t = t[:max_len].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return t[:1].upper() + t[1:]
+
+
+def headlines(titles: list[str], vectors: np.ndarray, labels: np.ndarray) -> dict[int, str]:
+    """Theme -> le titre de l'article le plus proche du centre (le plus representatif),
+    comme le ferait un redacteur : une vraie phrase, pas une liste de mots-cles."""
+    x = normalize_rows(vectors)
+    out = {}
+    for g in sorted(set(labels) - {NOISE}):
+        idx = np.flatnonzero(labels == g)
+        center = normalize_rows(x[idx].mean(axis=0, keepdims=True))[0]
+        best = idx[int(np.argmax(x[idx] @ center))]
+        out[int(g)] = headline(titles[best])
+    return out
+
+
 def metrics(vectors: np.ndarray, labels: np.ndarray) -> dict:
     sizes = Counter(int(x) for x in labels if x != NOISE)
     n = len(labels)

@@ -31,8 +31,46 @@ Azure n'est ouvert : pas de budget ni d'alerte de coût à poser, le crédit res
 
 Ce que la gazette en utilise, limites mémoire déclarées dans k3s : PostgreSQL 512 Mo,
 collecte 256 Mo, nettoyage 384 Mo, matin 1,5 Go (modèle d'embeddings), purge 128 Mo,
-édition 64 Mo, Grafana 384 Mo, Prometheus 512 Mo, node-exporter 64 Mo. Disque : les données brutes de 7 jours,
+édition 64 Mo, Grafana 384 Mo, Prometheus 512 Mo, node-exporter 64 Mo, sauvegarde 256 Mo. Disque : les données brutes de 7 jours,
 le modèle (environ 500 Mo, une fois), les éditions (environ 30 Ko par jour).
+
+## Consommation mesurée et optimisation proposée
+
+Relevé du 01/12 sur `servemilien` (`kubectl top pods`, une heure après le déploiement),
+pour les services qui tournent en permanence :
+
+| Service | Limite | Utilisé | Part |
+|---|---|---|---|
+| PostgreSQL | 512 Mio | 37 Mio | 7 % |
+| Grafana | 384 Mio | 116 Mio | 30 % |
+| Prometheus | 512 Mio | 30 Mio | 6 % |
+| node-exporter | 64 Mio | 12 Mio | 19 % |
+| édition (nginx) | 64 Mio | 4 Mio | 6 % |
+| **total** | **1 536 Mio** | **199 Mio** | **13 %** |
+
+La base pèse 11 Mo et les dossiers de données moins de 2 Mo. Les limites ont été posées
+large, avant toute mesure.
+
+**Optimisation proposée** : passer Prometheus de 512 à 256 Mio. Il garde 15 jours de
+métriques d'un seul nœud et d'une poignée de jobs, et en utilise 30. Cela rend 256 Mio, soit
+3,3 % des 7,7 Gio d'une machine que la gazette partage avec les services d'Emilien. On garde
+PostgreSQL à 512 Mio (son cache grossira avec les articles propres et les vecteurs) et le job
+`matin` à 1,5 Gio, que le modèle d'embeddings occupe au chargement. En euros, le gain est nul
+sur une machine personnelle ; sur Azure il se traduirait par une taille d'instance plus
+petite. À confirmer par un second relevé après une semaine de production, avant d'appliquer.
+
+## Revue de la dérive
+
+Ce qui tourne doit être ce qui est décrit. La vérification tient en une commande, lancée
+par Emilien (il détient l'état) chaque lundi, et à chaque fois qu'on soupçonne un geste à
+la main :
+
+```bash
+bin/tf plan -detailed-exitcode   # 0 : aucune dérive ; 2 : un écart à lire avant tout apply
+```
+
+Un code 2 sans commit correspondant est une modification faite hors de Terraform : on la
+reporte dans le code ou on l'annule, et on l'écrit au journal de bord.
 
 ## Accès des membres de l'équipe
 

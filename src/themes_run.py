@@ -24,11 +24,13 @@ import traceback
 from datetime import timedelta
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 from src import embeddings, evaluation, registry, storage
 from src.reader import PROJECT_ROOT
-from src.themes import cluster, metrics, name_clusters, proximity
+from src.sujets import rubric_centres, rubrique, rubrique_rss, stories_labels
+from src.themes import cluster, headlines, metrics, name_clusters, normalize_rows, proximity
 from src.utils import atomic_write_bytes, atomic_write_json, data_dir, log, now_utc
 
 CONFIG = PROJECT_ROOT / "config" / "clustering.yaml"
@@ -45,7 +47,7 @@ def load_stopwords(path: Path = STOPWORDS) -> set[str]:
 
 def fetch_window(conn, start, end) -> list[dict]:
     with conn, conn.cursor() as cur:
-        cur.execute("SELECT id, titre, extrait, titre_cle FROM articles_propres"
+        cur.execute("SELECT id, titre, extrait, titre_cle, source, rubrique FROM articles_propres"
                     " WHERE publie_le >= %s AND publie_le < %s ORDER BY id", (start, end))
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
@@ -84,24 +86,41 @@ def recent_metrics(conn, limit: int = 7) -> list[dict]:
         return [r[0] for r in cur.fetchall()]
 
 
-def store_themes(conn, run_id: str, articles, labels, names, prox) -> list[dict]:
+def _rubriques(articles, vectors, labels) -> dict[int, str]:
+    """Rubrique de chaque histoire : vote des rubriques RSS, sinon centre le plus proche."""
+    x = normalize_rows(vectors)
+    rss = [rubrique_rss(a.get("rubrique")) for a in articles]
+    centres = rubric_centres(x, rss)
+    return {int(g): rubrique(list(np.flatnonzero(labels == g)), x, rss, centres)
+            for g in set(labels) if g >= 0}
+
+
+def store_themes(conn, run_id: str, articles, labels, names, prox,
+                 rubriques: dict[int, str] | None = None) -> list[dict]:
     sizes: dict[int, int] = {}
     for lab in labels:
         if lab >= 0:
             sizes[int(lab)] = sizes.get(int(lab), 0) + 1
     out = []
     with conn, conn.cursor() as cur:
-        for rank, g in enumerate(sorted(sizes, key=lambda g: (-sizes[g], g)), 1):
+        sources = {g: len({a.get("source") for a, lab in zip(articles, labels, strict=True)
+                           if lab == g}) for g in sizes}
+        # rang : nombre de medias qui en parlent, puis taille (une histoire reprise partout
+        # passe avant un sujet qu'un seul titre decline en dix articles)
+        for rank, g in enumerate(sorted(sizes, key=lambda g: (-sources[g], -sizes[g], g)), 1):
             nom, mots = names[g]
-            cur.execute("INSERT INTO themes (run_id, rang, nom, mots_cles, taille)"
-                        " VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                        (run_id, rank, nom, mots, sizes[g]))
+            n_sources = sources[g]
+            rub = (rubriques or {}).get(g)
+            cur.execute("INSERT INTO themes (run_id, rang, nom, mots_cles, taille, rubrique,"
+                        " nb_sources) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                        (run_id, rank, nom, mots, sizes[g], rub, n_sources))
             tid = cur.fetchone()[0]
             members = [(tid, a["id"], float(p))
                        for a, lab, p in zip(articles, labels, prox, strict=True) if lab == g]
             cur.executemany("INSERT INTO articles_themes (theme_id, propre_id, proximite)"
                             " VALUES (%s, %s, %s)", members)
             out.append({"rang": rank, "nom": nom, "mots_cles": mots, "taille": sizes[g],
+                        "rubrique": rub, "nb_sources": n_sources,
                         "articles": [m[1] for m in members]})
     return out
 
@@ -119,14 +138,23 @@ def run_version(conn, articles, params: dict, version: int, embed, now, eval_cfg
         embed = embed or embeddings.fastembed_embedder(model, params["embeddings"]["batch"])
         vectors, computed = embeddings.vectorize(conn, articles, model, embed)
         labels = cluster(vectors, params["hdbscan"])
+        if params.get("histoires"):
+            # themes HDBSCAN -> histoires : decoupage par noms propres, fusion des jumelles
+            labels = stories_labels(labels, normalize_rows(vectors),
+                                    [a["titre"] for a in articles], params["histoires"])
         m = {**metrics(vectors, labels), "vecteurs_calcules": computed}
         verdict, motifs = evaluation.verdict(m, recent_metrics(conn), eval_cfg)
         artefacts = {}
         if verdict != "recale":
-            names = name_clusters([a["titre"] for a in articles], labels, load_stopwords(),
+            titres = [a["titre"] for a in articles]
+            names = name_clusters(titres, labels, load_stopwords(),
                                   params["nommage"]["mots"], params["nommage"]["mots_dans_le_nom"])
+            if params["nommage"].get("titre_representatif", False):
+                # le nom devient le titre le plus representatif ; les mots-cles restent
+                tete = headlines(titres, vectors, labels)
+                names = {g: (tete[g], mots) for g, (_nom, mots) in names.items()}
             themes = store_themes(conn, run_id, articles, labels, names,
-                                  proximity(vectors, labels))
+                                  proximity(vectors, labels), _rubriques(articles, vectors, labels))
             folder = data_dir() / "runs" / run_id
             atomic_write_json(folder / "themes.json", themes)
             rows = "\n".join(f"{a['id']},{int(lab)}"

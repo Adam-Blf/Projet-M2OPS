@@ -2,6 +2,29 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.3.0] - 2026-12-01 - Une histoire par sujet, des rubriques, un resume
+
+### Ajoute
+- `src/sujets.py` : d'un groupe HDBSCAN a des histoires (decoupage par noms propres,
+  fusion des jumelles, rattachement du bruit) et rubrique de chaque histoire (vote RSS, sinon
+  centre de rubrique appris sur le jour). Migration 010 : `themes.rubrique`, `nb_sources`.
+- `src/resume.py` : resume extractif de chaque sujet, deux extraits RSS attribues, et sa
+  portee (medias, regionaux, nationaux). Sans LLM.
+- Edition `schema_version` 1.1 : sujets par rubrique (14 au plus, 4 par rubrique), titre-
+  manchette, section « En bref » pour les faits divers et proces locaux.
+
+### Change
+- HDBSCAN `min_cluster_size` 3 ; rang d'un sujet = nombre de medias, puis taille.
+- `docs/donnees.md` : l'edition cite desormais de courts extraits (exception de revue de
+  presse) ; `docs/mlops.md` : la refonte et ses mesures.
+- Terraform : cache persistant du modele pour `matin`, limite memoire de `backup`.
+- `docs/securite.md`, `docs/infra.md`, `docs/exploitation.md` : disque non chiffre (releve),
+  consommation mesuree et optimisation proposee, revue de derive planifiee.
+
+### Corrige
+- Les fichiers de l'edition etaient ecrits en 600, illisibles par nginx : 644.
+- Les PDF des rapports par TD n'etaient pas versionnes (`*.pdf` ignore).
+
 ## [1.2.2] - 2026-12-01 - Base de production issue de la V1
 
 ### Corrige

@@ -127,13 +127,17 @@ renommée, type changé) monte la version majeure ; un ajout monte la mineure.
 
 | Clé | Type | Contenu |
 |---|---|---|
-| `schema_version` | texte | version du contrat, `1.0` |
+| `schema_version` | texte | version du contrat, `1.1` depuis le 01/12 (ajout de `rubrique`, `nb_sources`, `resume`, `portee`, `en_bref`) |
 | `jour` | date ISO | jour de l'édition, heure de Paris |
 | `genere_le` | horodatage ISO UTC | fin de la génération |
-| `themes` | liste | les thèmes classés par taille décroissante, 30 au plus |
-| `themes[].rang`, `nom`, `mots_cles`, `taille` | entier, texte, liste de textes, entier | rang 1 = le plus gros thème |
+| `themes` | liste | les sujets : une histoire chacun, classés par nombre de médias, 14 au plus, 4 par rubrique au plus |
+| `themes[].rang`, `nom`, `mots_cles`, `taille` | entier, texte, liste de textes, entier | `nom` = le titre de l'article le plus représentatif, sans rubrique en tête |
+| `themes[].rubrique`, `nb_sources` | texte, entier | Politique, International, Économie, Société, Justice, Sport, Culture ou Faits divers ; nombre de médias qui en parlent |
+| `themes[].resume` | liste de 0 à 2 | `{texte, source}` : extraits RSS les plus représentatifs, un par média, sans redite (`src/resume.py`) |
+| `themes[].portee` | objet | `medias`, `pqr`, `pqn` : qui en parle |
 | `themes[].titres` | liste de 3 à 5 | les articles les plus proches du centre du thème, de sources différentes si possible |
 | `themes[].titres[].titre`, `lien`, `source`, `type`, `publie_le` | texte, URL, texte, `PQN` ou `PQR`, horodatage ISO | le titre tel que publié, le lien vers l'éditeur |
+| `en_bref` | liste, 8 au plus | faits divers et procès locaux repris par 2 médias ou plus : `nom` et un seul titre, sans regroupement |
 | `couverture` | objet | `articles`, `sources`, `sources_pqr`, `sources_pqn` des 24 dernières heures |
 | `modele` | objet | `version` du registre et `run_id` du run qui a produit les thèmes |
 
@@ -142,7 +146,12 @@ pas de thème de moins de 3 titres, aucun lien en double, au moins 200 articles,
 dont 10 régionales et 10 nationales, génération terminée avant 7 h 30. Une édition qui ne les
 tient pas n'est pas publiée : `edition.json` reste celle de la veille.
 
-Jamais dans l'édition : un extrait ou un texte d'article. Seulement titre, lien et source.
+Dans l'édition : titre, lien, source, et depuis le 01/12 au plus deux extraits RSS par sujet
+(200 caractères au plus chacun, tels que l'éditeur les publie dans son flux), chacun attribué
+à son média. Jamais le texte d'un article, jamais une reformulation. Base : l'exception de
+revue de presse (CPI, art. L122-5, 3°, b), qui couvre la présentation comparée de courts
+extraits de plusieurs journaux sur un même sujet, source citée. Un éditeur dont les
+conditions l'interdiraient se retire de `sources.csv`.
 
 ### Table `editions`
 

@@ -26,7 +26,9 @@ locals {
     matin = {
       schedule = var.matin_schedule
       args     = ["python", "-m", "src.matin"]
-      env      = {}
+      # modele garde sur le volume de donnees : avant le 01/12 il etait retelecharge (23 s)
+      # a chaque passage, faute de cache persistant
+      env      = { FASTEMBED_CACHE_PATH = "/app/data/models" }
       deadline = 1800     # premier run : telechargement du modele et 2 000 vecteurs (~3 min)
       memory   = "1536Mi" # modele ONNX (~500 Mo en memoire) et matrice des vecteurs
     }

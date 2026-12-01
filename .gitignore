@@ -1,6 +1,7 @@
 # Documents internes EFREI, non publiables (le rapport remis est l'exception)
 *.pdf
 !docs/rapport.pdf
+!docs/rapports/*.pdf
 
 # Systèmes et éditeurs
 Thumbs.db
