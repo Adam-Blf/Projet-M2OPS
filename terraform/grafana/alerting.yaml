@@ -1,29 +1,13 @@
 # Alertes de La gazette (TD 8), provisionnees : elles se changent dans git, pas dans
-# l'interface. Chaque regle decrit un symptome vu par le lecteur, a un destinataire (le canal
-# de l'equipe) et un runbook (docs/runbook.md).
+# l'interface. Chaque regle decrit un symptome vu par le lecteur et pointe vers son runbook
+# (docs/runbook.md).
 #
-# Le webhook vient de la variable d'environnement ALERT_WEBHOOK_URL (Secret m2ops-alert),
-# jamais de git. Format Discord ; pour Slack, changer `type: discord` en `type: slack`.
+# Pas de point de contact pour l'instant (01/12) : le contact point Discord exigeait une
+# URL de webhook, et sans elle Grafana refusait de demarrer. Les alertes passent en
+# `firing` dans l'interface Grafana (Alerting > Alert rules) et sur le tableau de bord.
+# Pour rebrancher un canal, rajouter ici `contactPoints` et `policies`, avec l'URL lue
+# depuis ALERT_WEBHOOK_URL (Secret m2ops-alert), jamais depuis git.
 apiVersion: 1
-
-contactPoints:
-  - orgId: 1
-    name: equipe-gazette
-    receivers:
-      - uid: gazette-webhook
-        type: discord
-        settings:
-          url: $ALERT_WEBHOOK_URL
-          use_discord_username: false
-        disableResolveMessage: false
-
-policies:
-  - orgId: 1
-    receiver: equipe-gazette
-    group_by: ["alertname"]
-    group_wait: 30s
-    group_interval: 5m
-    repeat_interval: 4h
 
 groups:
   - orgId: 1

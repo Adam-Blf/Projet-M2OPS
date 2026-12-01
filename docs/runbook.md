@@ -92,3 +92,8 @@ Une alerte qui ne s'est jamais déclenchée n'est pas prouvée. La procédure de
 résultat sont consignés dans `docs/journal.md` (TD 8) : Grafana est branché sur une base
 vide, les règles « édition » et « collecte » passent en alerte, le message arrive sur le
 webhook.
+
+Depuis le 01/12, Grafana n'a plus de point de contact : le contact point Discord, sans URL,
+l'empêchait de démarrer. Une alerte se lit donc dans Grafana, Alerting puis Alert rules
+(état `Firing`). Pour rebrancher un canal, voir l'en-tête de
+`terraform/grafana/alerting.yaml`.
