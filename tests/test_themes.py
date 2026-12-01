@@ -51,3 +51,26 @@ def test_proximite_au_centre():
     p = proximity(x, labels)
     assert (p[:18] > 0.9).all()  # les articles des trois themes, pres de leur centre
     assert (p[18:] < 0.5).all()  # les deux isoles, rattaches ou non, en restent loin
+
+
+# ------------------------------------------------- doublons et titres (01/12)
+def test_headline_retire_la_rubrique_et_coupe_au_mot():
+    from src.themes import headline
+
+    assert headline("Justice. Nicolas Sarkozy condamné en appel") == \
+        "Nicolas Sarkozy condamné en appel"
+    assert headline("VÉRIF' - Une partie de l'Europe est-elle résistante ?") == \
+        "Une partie de l'Europe est-elle résistante ?"
+    assert headline("Coupe de France : Strasbourg qualifié") == \
+        "Coupe de France : Strasbourg qualifié"
+    long = headline("mot " * 60, max_len=30)
+    assert long.endswith("…") and len(long) <= 31 and long[0] == "M"
+
+
+def test_headlines_prend_le_titre_le_plus_central():
+    from src.themes import headlines
+
+    vectors = np.array([[1.0, 0.0], [0.9, 0.1], [0.6, 0.4], [0.0, 1.0]])
+    labels = np.array([0, 0, 0, -1])
+    titres = ["A", "B central", "C", "bruit"]
+    assert headlines(titres, vectors, labels) == {0: "B central"}

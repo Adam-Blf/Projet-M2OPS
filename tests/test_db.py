@@ -161,7 +161,7 @@ def test_run_de_themes_trace_et_en_base(conn, tmp_path, monkeypatch):
                     " WHERE run_id = %s", (run_id,))
         statut, n, h, params, m = cur.fetchone()
         assert statut == "termine" and n >= 12 and len(h) == 64
-        assert params["hdbscan"]["min_cluster_size"] == 5 and m["n_themes"] >= 2
+        assert params["hdbscan"]["min_cluster_size"] == 3 and m["n_themes"] >= 2
         cur.execute("SELECT t.nom, count(*) FROM themes t JOIN articles_themes a"
                     " ON a.theme_id = t.id WHERE t.run_id = %s GROUP BY t.nom", (run_id,))
         assert len(cur.fetchall()) >= 2

@@ -9,11 +9,22 @@ embeddings:
   batch: 64
 
 hdbscan:
-  min_cluster_size: 5         # un theme = au moins 5 articles
-  min_samples: 2              # moins de bruit qu'avec la valeur par defaut (= min_cluster_size)
+  min_cluster_size: 3         # des groupes serres, une histoire = au moins 3 articles
+  min_samples: 2
   metric: cosine
-  cluster_selection_method: eom
+  cluster_selection_method: eom    # garde les grosses histoires entieres (leaf emiettait
+                                   # Sarkozy : 51 titres sur 74 au bruit, essai du 01/12)
 
+histoires:                    # d'un groupe HDBSCAN a des histoires (src/sujets.py, 01/12)
+  sim_min: 0.62               # deux articles lies s'ils partagent un nom propre et cos >= 0,62
+  sim_jumeaux: 0.85           # ou presque identiques ; a 0,80 le rugby entrait dans la Coupe
+                              # de France (5 titres), a 0,85 plus aucun (mesure du 01/12)
+  sim_centres: 0.75           # deux histoires fusionnees si centres >= 0,75 et un nom commun
+  groupes_nom_generique: 4    # un nom propre present dans plus de 4 groupes (France, Paris)
+                              # ne designe pas une histoire
+  sim_rattache: 0.60          # un article isole rejoint l histoire dont il partage un nom propre
+  taille_min: 2
 nommage:
   mots: 4                     # mots-cles par theme (c-TF-IDF)
   mots_dans_le_nom: 3
+  titre_representatif: true   # nom du theme = titre de l'article le plus proche du centre

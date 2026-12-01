@@ -40,6 +40,32 @@ Mesuré le 2026-11-28 sur les 2 193 articles propres des dernières 24 h :
 divers local, une chronique, un portrait. Ce n'est pas un défaut du regroupement, c'est la
 nature de la presse. L'édition garde ces articles dans une rubrique « autres titres ».
 
+### Des thèmes aux histoires (refonte du 01/12)
+
+Sur les articles réels du 01/12, HDBSCAN seul fabriquait des rubriques : « accidents »,
+« incendies », « viols » réunissaient des affaires sans lien, et la Coupe de France de
+football côtoyait le XV de France. L'encodeur rapproche le genre, pas l'histoire. Trois
+règles déterministes, dans `src/sujets.py` et `config/clustering.yaml` (section
+`histoires`), corrigent sans changer de modèle ni d'algorithme :
+
+| Étape | Règle | Mesure du 01/12 |
+|---|---|---|
+| découpage | deux articles d'un groupe restent ensemble s'ils partagent un nom propre non générique (cos ≥ 0,62) ou s'ils sont presque identiques (cos ≥ 0,85) | rugby sorti de la Coupe de France (5 titres à 0) |
+| nom générique | un nom présent dans plus de 4 groupes (France, Paris) ne lie rien ; la fréquence seule ne suffit pas | « Sarkozy » (2 % des titres) restait coupé en 6 avant |
+| rattachement | un article laissé au bruit rejoint l'histoire dont il partage un nom propre (cos ≥ 0,60) | procès Sarkozy : 71 titres sur 74 regroupés, contre 23 |
+| rubrique | vote des rubriques RSS ramenées à huit, sinon centre de rubrique appris sur les articles étiquetés du jour | environ 32 histoires sur 40 bien classées |
+
+Essais écartés, même jour : HDBSCAN `leaf` (51 titres Sarkozy sur 74 au bruit) et
+l'encodeur `paraphrase-multilingual-mpnet-base-v2` (70 min de vectorisation contre 6 pour
+MiniLM, sur 2 353 articles, pour le même nombre d'histoires). Pas de LLM : le TD 5 demande un
+seul modèle, un seul algorithme, des paramètres dans un fichier, et le TD 1 range le résumé
+par LLM hors du sujet. Le nom d'un sujet est le titre de l'article le plus proche de son
+centre ; son résumé est fait d'extraits RSS (`src/resume.py`).
+
+Limite connue : l'instantané de la CI (`src/eval_ci.py`) ne contient que des vecteurs, sans
+titres ; il évalue HDBSCAN, pas le découpage par noms propres. La relecture humaine reste le
+seul juge du sens.
+
 ## Les runs
 
 Chaque run de regroupement laisse une ligne dans la table `runs` :

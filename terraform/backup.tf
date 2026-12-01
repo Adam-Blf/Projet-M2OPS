@@ -62,6 +62,13 @@ resource "kubernetes_cron_job_v1" "backup" {
               image   = var.postgres_image
               command = ["sh", "/scripts/sauvegarde.sh"]
 
+              # pg_dump d'une base de quelques dizaines de Mo : seul job sans limite jusqu'au
+              # 01/12, sur une machine partagee
+              resources {
+                requests = { memory = "32Mi", cpu = "50m" }
+                limits   = { memory = "256Mi" }
+              }
+
               env_from {
                 secret_ref {
                   name = kubernetes_secret_v1.db.metadata[0].name

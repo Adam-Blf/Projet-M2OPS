@@ -90,3 +90,52 @@ def test_schema_documente_correspond_a_l_edition():
     doc = (PROJECT_ROOT / "docs" / "donnees.md").read_text(encoding="utf-8")
     for cle in copy.deepcopy(bonne_edition()):
         assert f"`{cle}`" in doc, cle
+
+
+# ------------------------------------------------------ rubriques et en bref (01/12)
+def _histoire(rang, rub, n_sources):
+    rows = [{"titre": f"t{rang}-{i}", "lien": f"https://ex.test/{rang}/{i}", "source": f"s{i}",
+             "type": "PQR", "publie_le": NOW.isoformat(), "proximite": 1.0 - i / 10}
+            for i in range(n_sources)]
+    return {"rang": rang, "nom": f"Histoire {rang}", "mots_cles": [], "taille": n_sources,
+            "rubrique": rub, "nb_sources": n_sources, "_rows": rows}
+
+
+def test_split_sections_fait_divers_local_en_bref_affaire_nationale_en_sujet():
+    from src.edition import split_sections
+
+    cfg = {"themes_max": 14, "sujets_par_rubrique": 4, "sources_min_sujet": 3,
+           "sources_min_rubrique": {"Faits divers": 6}, "en_bref_max": 8}
+    histoires = [_histoire(1, "Politique", 12), _histoire(2, "Faits divers", 8),
+                 _histoire(3, "Faits divers", 3), _histoire(4, "Sport", 2),
+                 _histoire(5, "Faits divers", 1)]
+    sujets, bref = split_sections(histoires, cfg)
+    assert [t["rang"] for t in sujets] == [1, 2]   # le fait divers national reste un sujet
+    assert [t["rang"] for t in bref] == [3]        # le local passe en bref ; 1 source : hors
+
+
+def test_split_sections_borne_chaque_rubrique():
+    from src.edition import split_sections
+
+    cfg = {"themes_max": 14, "sujets_par_rubrique": 2, "sources_min_sujet": 3,
+           "sources_min_rubrique": {"Faits divers": 6}, "en_bref_max": 8}
+    sujets, _ = split_sections([_histoire(i, "Politique", 5) for i in range(1, 5)], cfg)
+    assert len(sujets) == 2
+
+
+def test_render_html_groupe_par_rubrique_et_echappe_le_bref():
+    from src.publish import render_html
+
+    ed = bonne_edition()
+    ed["themes"][0]["rubrique"] = "Sport"
+    ed["en_bref"] = [{"nom": "<b>Incendie</b> à Beaufort", "titres": [
+        {"titre": "x", "lien": "javascript:alert(1)", "source": "Le Dauphiné"}]}]
+    page = render_html(ed)
+    assert "<h2>Sport</h2>" in page and "<h2>En bref</h2>" in page
+    assert "&lt;b&gt;Incendie" in page and 'href="#"' in page
+
+
+def test_un_bref_trop_vieux_bloque_aussi():
+    ed = bonne_edition()
+    ed["en_bref"] = [{"nom": "Bref", "titres": [titre(77, heures=30)]}]
+    assert any("plus de 24 h" in m for m in edition.check(ed, CFG, NOW))

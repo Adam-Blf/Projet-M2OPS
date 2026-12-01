@@ -45,9 +45,15 @@ un jour etre jointe hors de la machine.
 
 | Donnee | Etat | Note |
 |---|---|---|
-| Base PostgreSQL | sur le disque de la machine de prod | le chiffrement depend du disque de l'hote (a confirmer avec Emilien : LUKS ou non) |
+| Base PostgreSQL | sur le disque de la machine de prod | **non chiffre** : `lsblk` sur `servemilien` le 01/12 montre `sda2` en ext4 direct, sans LUKS ni `dm-crypt` (`/dev/mapper` ne contient que `control`) |
 | Sauvegardes (`pg_dump`) | meme disque, dossier `backups` | memes conditions que la base ; dossier en `1000:1000`, non expose |
 | Articles bruts | base, puis purges a 7 jours | pas de donnees personnelles (titres et liens publics seulement) |
 
 Aucune donnee personnelle n'est stockee : la gazette ne traite que des titres, extraits
 courts et liens publics. Le risque au repos porte donc sur des donnees deja publiques.
+
+Ce que le disque en clair expose vraiment, ce sont les secrets : l'etat Terraform (mots de
+passe en clair, fichier en 600 chez Emilien) et le `.env`. Un vol du disque les donnerait.
+Chiffrer le disque d'un serveur deja installe demande une reinstallation ; nous ne le
+faisons pas pour une machine personnelle prete au projet, et nous l'ecrivons ici. En cas de
+bascule sur Azure, la base geree et le stockage sont chiffres au repos par defaut.
