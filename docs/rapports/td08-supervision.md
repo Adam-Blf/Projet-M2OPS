@@ -33,4 +33,4 @@ La sauvegarde a été restaurée de bout en bout. Sur 336 lignes de la table col
 
 ## Ce qui reste
 
-La panne simulée et la restauration ont été faites en local. Il faudra les rejouer en production sur servemilien, une fois le déploiement passé.
+La panne simulée et la restauration ont été faites en local. Il faudra les rejouer en production. Depuis le 01/12, le point de contact Discord n'est provisionné que si ALERT_WEBHOOK_URL est renseigné, car sans URL Grafana refusait de démarrer. Tant que le webhook manque, les alertes se lisent dans Grafana. La sauvegarde, seul job sans limite mémoire, en a maintenant une de 256 Mio.

@@ -15,8 +15,9 @@ Le TD 9 veut toute l'infrastructure en code avec son README, les secrets hors du
 | Commande de déploiement | bin/tf, docs/deploiement.md | fait |
 | Reconstruction chronométrée | docs/deploiement.md | à faire |
 | Inventaire et coût | docs/infra.md | fait |
-| Chiffrement | docs/securite.md | en transit vérifié, au repos à écrire |
-| Revue de dérive | terraform plan, docs/exploitation.md | à planifier |
+| Chiffrement | docs/securite.md | transit chiffré, disque non chiffré |
+| Optimisation chiffrée | docs/infra.md | fait |
+| Revue de dérive | docs/infra.md, docs/exploitation.md | planifiée chaque lundi |
 
 *Tableau 1. Livrables du TD 9*
 
@@ -34,6 +35,10 @@ bin/tf plan -out=plan.tfplan     # relire, rien ne doit être détruit sans rais
 bin/tf apply plan.tfplan
 ```
 
+Le relevé du 01/12 tranche le chiffrement au repos. Le disque de servemilien est en ext4 sans LUKS et n'est pas chiffré. Les articles sont publics, mais l'état Terraform et le .env contiennent des secrets, et nous l'écrivons comme un risque.
+
+Les services permanents utilisent 199 Mio sur 1 536 Mio de limites, soit 13 %. Prometheus en prend 30 sur 512. Nous proposons de le passer à 256 Mio, ce qui rend 3,3 % de la mémoire d'une machine partagée, à confirmer après une semaine.
+
 ## Ce qui reste
 
-La reconstruction de zéro chronométrée, idéalement faite par une autre équipe, l'état du chiffrement au repos (disque de l'hôte chiffré ou non), la revue de dérive planifiée et une optimisation chiffrée. Tout dépend de servemilien et revient à Emilien, qui tient l'état Terraform.
+La reconstruction de zéro chronométrée, idéalement par une autre équipe. Emilien doit aussi lancer bin/tf apply une fois pour le cache du modèle et la limite de la sauvegarde.
