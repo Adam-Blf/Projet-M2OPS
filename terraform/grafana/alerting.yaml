@@ -1,29 +1,13 @@
 # Alertes de La gazette (TD 8), provisionnees : elles se changent dans git, pas dans
-# l'interface. Chaque regle decrit un symptome vu par le lecteur, a un destinataire (le canal
-# de l'equipe) et un runbook (docs/runbook.md).
+# l'interface. Chaque regle decrit un symptome vu par le lecteur et pointe vers son runbook
+# (docs/runbook.md).
 #
-# Le webhook vient de la variable d'environnement ALERT_WEBHOOK_URL (Secret m2ops-alert),
-# jamais de git. Format Discord ; pour Slack, changer `type: discord` en `type: slack`.
+# Ce fichier ne porte que les regles. Le point de contact est dans un fichier a part,
+# choisi par terraform/grafana.tf : contact-discord.yaml si ALERT_WEBHOOK_URL est
+# renseigne, contact-aucun.yaml sinon (un contact point Discord sans URL empechait
+# Grafana de demarrer, incident du 01/12). Sans point de contact, une alerte se lit
+# dans Grafana, Alerting > Alert rules, a l'etat Firing.
 apiVersion: 1
-
-contactPoints:
-  - orgId: 1
-    name: equipe-gazette
-    receivers:
-      - uid: gazette-webhook
-        type: discord
-        settings:
-          url: $ALERT_WEBHOOK_URL
-          use_discord_username: false
-        disableResolveMessage: false
-
-policies:
-  - orgId: 1
-    receiver: equipe-gazette
-    group_by: ["alertname"]
-    group_wait: 30s
-    group_interval: 5m
-    repeat_interval: 4h
 
 groups:
   - orgId: 1

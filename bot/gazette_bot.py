@@ -2,9 +2,9 @@
 
 Un bot que l'equipe met dans son serveur Discord. Il lit l'edition deja publiee
 par le pipeline (le JSON du TD 7) et la restitue sur demande, et dit l'etat du
-jour. Il ne remplace pas les alertes : celles-ci passent deja par le webhook
-Discord de Grafana (`terraform/grafana/alerting.yaml`). Le bot, lui, repond a des
-commandes et peut poster l'edition chaque matin.
+jour. Il ne porte pas les alertes : Grafana les envoie sur Discord seulement si
+ALERT_WEBHOOK_URL est renseigne (`terraform/grafana/contact-discord.yaml`). Le bot,
+lui, repond a des commandes et peut poster l'edition chaque matin.
 
 Configuration par l'environnement (rien de secret dans le depot) :
 

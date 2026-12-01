@@ -2,6 +2,20 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.2.1] - 2026-12-01 - Grafana demarre sans webhook
+
+### Corrige
+- Grafana ne demarrait plus quand `ALERT_WEBHOOK_URL` etait vide : le contact point
+  Discord provisionne n'avait pas d'URL. Le point de contact sort de `alerting.yaml` ;
+  `terraform/grafana.tf` choisit `contact-discord.yaml` si l'URL est renseignee, sinon
+  `contact-aucun.yaml`, qui purge l'ancien contact point de la base Grafana et remet les
+  politiques par defaut. Incident consigne dans `docs/journal.md`.
+
+### Change
+- `docs/runbook.md` : le test des alertes selon qu'un point de contact existe ou non.
+- `bot/README.md`, `bot/gazette_bot.py` : les alertes ne passent par Discord que si le
+  webhook est renseigne.
+
 ## [1.2.0] - 2026-12-01 - Fusion des branches, rapports par TD
 
 ### Ajoute

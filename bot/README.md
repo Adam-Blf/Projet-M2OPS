@@ -3,9 +3,10 @@
 Un bot que l'equipe met dans son serveur Discord. Il lit l'edition deja publiee
 par le pipeline (le JSON du TD 7) et la restitue sur demande.
 
-Il ne remplace pas les alertes : celles-ci passent deja par le contact point
-Discord de Grafana (`type: discord` dans `terraform/grafana/alerting.yaml`), qui
-pousse les trois alertes du TD 8 sur un salon. Le bot, lui, repond a des commandes.
+Il ne porte pas les alertes. Celles du TD 8 partent sur Discord par Grafana
+(`terraform/grafana/contact-discord.yaml`) seulement si `ALERT_WEBHOOK_URL` est
+renseigne ; sinon elles se lisent dans Grafana (Alerting, Alert rules). Le bot, lui,
+repond a des commandes.
 
 ## Commandes
 

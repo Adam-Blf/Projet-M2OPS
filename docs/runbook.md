@@ -88,7 +88,14 @@ compte revient à l'identique.
 
 ## Tester les alertes
 
-Une alerte qui ne s'est jamais déclenchée n'est pas prouvée. La procédure de test et son
-résultat sont consignés dans `docs/journal.md` (TD 8) : Grafana est branché sur une base
-vide, les règles « édition » et « collecte » passent en alerte, le message arrive sur le
-webhook.
+Une alerte qui ne s'est jamais déclenchée n'est pas prouvée. Le test du TD 8 est consigné
+dans `docs/journal.md` : Grafana est branché sur une base vide, et les règles « édition » et
+« collecte » doivent passer à l'état `Firing`.
+
+Ce qu'on vérifie dépend du point de contact, choisi par `terraform/grafana.tf` :
+
+- **`ALERT_WEBHOOK_URL` renseigné** (`contact-discord.yaml`) : le message arrive sur le
+  salon Discord, puis le `resolved` quand la base revient.
+- **`ALERT_WEBHOOK_URL` vide** (`contact-aucun.yaml`, cas en production depuis le 01/12) :
+  aucun message ne part. On lit l'état dans Grafana, Alerting puis Alert rules. Un contact
+  point Discord sans URL empêchait Grafana de démarrer, d'où ce mode.

@@ -1,0 +1,23 @@
+# Point de contact Discord des alertes (TD 8), provisionne seulement quand
+# ALERT_WEBHOOK_URL est renseigne dans .env (choix fait dans terraform/grafana.tf).
+# L'URL est lue dans l'environnement du pod (Secret m2ops-alert), jamais dans git.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: equipe-gazette
+    receivers:
+      - uid: gazette-webhook
+        type: discord
+        settings:
+          url: $ALERT_WEBHOOK_URL
+          use_discord_username: false
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: equipe-gazette
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h

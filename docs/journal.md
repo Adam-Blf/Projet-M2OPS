@@ -3,6 +3,20 @@
 Une entrée par incident ou par geste d'exploitation : date, ce qui s'est passé, ce qu'on a
 fait, ce qu'on a changé. La plus récente en haut.
 
+## 2026-12-01 - Premier déploiement de la v1.2.0 : Grafana ne démarre pas
+
+- **Ce qui s'est passé** : Emilien lance `bin/tf apply` sur `servemilien`. Les CronJobs
+  `clean`, `matin` et `backup`, Prometheus et node-exporter arrivent, la collecte passe toutes
+  les 30 min sur l'image `main`. Grafana tombe en `Error` au démarrage.
+- **Cause** : `ALERT_WEBHOOK_URL` est vide dans `.env`. Le contact point Discord provisionné
+  n'a donc pas d'URL, Grafana refuse le fichier d'alertes et arrête tout son provisioning.
+- **Ce qu'on a changé** : le point de contact sort de `alerting.yaml`. `terraform/grafana.tf`
+  choisit `contact-discord.yaml` si l'URL est renseignée, sinon `contact-aucun.yaml`, qui
+  supprime l'ancien contact point de la base Grafana et remet les politiques par défaut.
+  Sans URL, les alertes se lisent dans Grafana (Alerting, Alert rules).
+- **Aussi relevé** : l'édition répond 404 tant que le premier `matin` n'a pas tourné (6 h 50),
+  sa sonde de disponibilité vise `/index.html`. Attendu, pas un incident.
+
 ## 2026-11-28 - Supervision (TD 8) : tableau de bord, alertes, sauvegarde
 
 - **Tableau de bord** : Grafana provisionné en local (base réelle), la page « La gazette,
