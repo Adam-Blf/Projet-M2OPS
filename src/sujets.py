@@ -30,7 +30,8 @@ REGLES = (
     ("Faits divers", r"fait|divers|accident|police|insolite|drame"),
     ("International", r"international|monde|europe|afrique|am[ée]rique|moyen-orient|ukraine"
                       r"|asie|guerre|[ée]tranger|espagne|italie|allemagne|royaume-uni|[ée]tats-unis"
-                      r"|\bchine|russie|isra[ëe]l|\biran\b|liban|syrie|gaza|\binde\b|japon|br[ée]sil"),
+                      r"|\bchine|russie|isra[ëe]l|\biran\b|liban|syrie|gaza"
+                      r"|\binde\b|japon|br[ée]sil"),
     ("Politique", r"politi|[ée]lection|pr[ée]sidentielle|gouvernement"),
     ("Économie", r"[ée]conom|conso|agricult|emploi|entreprise|bourse|immobilier|social"),
     ("Sport", r"sport|football|rugby|basket|tennis|cyclisme|handball|ligue"),
