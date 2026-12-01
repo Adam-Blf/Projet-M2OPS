@@ -345,8 +345,9 @@ que si la machine l'est. Recommandation : pour une mise en service durable, basc
 de base geree ; le credit Students le permet pour la duree du jury.
 
 **Le chiffrement en transit cote edition.** Les flux des sources sont tous en HTTPS (212 URL
-sur 212, verifie). En revanche l'edition est servie en HTTP sur un NodePort interne (30080) :
-il faudrait une terminaison TLS (reverse proxy, certificat) avant toute exposition publique.
+sur 212, verifie). L'edition, servie en HTTP sur un NodePort interne (30080), passe en HTTPS depuis le 01/12 :
+`tailscale serve` termine le TLS avec un certificat reconnu par les navigateurs, sur
+`https://servemilien.tail1431b2.ts.net:8443/`, et la page reste reservee au reseau Tailscale.
 La base n'est jointe qu'a l'interieur du cluster (`sslmode: disable` sur le reseau prive k3s).
 A verifier et ecrire au TD 9 : chiffrement au repos de la base et des sauvegardes selon le
 disque de l'hote (LUKS ou non).
