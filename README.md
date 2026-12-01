@@ -189,7 +189,7 @@ docs/         la documentation (voir ci-dessous)
 
 ## Securite
 
-Aucun secret dans le depot ni dans une image : tout est injecte par l'environnement (`.env` ignore par git, puis Secrets Kubernetes). La CI cherche les secrets commites (`gitleaks`) et scanne l'image (`trivy`). Les 212 sources sont collectees en HTTPS. Detail et rotation : [`docs/securite.md`](docs/securite.md).
+Aucun secret dans le depot ni dans une image : tout est injecte par l'environnement (`.env` ignore par git, puis Secrets Kubernetes). La CI cherche les secrets commites (`gitleaks`) et scanne l'image (`trivy`). Les 212 sources sont collectees en HTTPS. L'edition se lit en HTTPS sur `https://servemilien.tail1431b2.ts.net:8443/` (reseau Tailscale). Detail et rotation : [`docs/securite.md`](docs/securite.md).
 
 ## Tests
 

@@ -33,7 +33,7 @@ considere comme compromis meme apres suppression), puis le purger de l'historiqu
 | Flux | Etat | Verifie |
 |---|---|---|
 | Collecte vers les sources | HTTPS | 212 URL sur 212 dans `sources.csv` commencent par `https` (aucune en `http:`) |
-| Edition vers le lecteur | HTTP, port interne 30080 | nginx ecoute en clair ; pas de TLS public tant que l'edition n'est pas exposee |
+| Edition vers le lecteur | HTTPS, `https://servemilien.tail1431b2.ts.net:8443/` | `tailscale serve` termine le TLS (certificat Let's Encrypt du domaine ts.net) et relaie vers le NodePort 30080 ; reserve au reseau Tailscale, rien n'est expose sur Internet (01/12/2026) |
 | Application vers la base | en clair, reseau interne k3s (`sslmode: disable`) | le trafic ne quitte pas la machine ; la base n'est pas joignable de l'exterieur |
 | Grafana vers la base | en clair, meme reseau interne | role de lecture seule, meme reseau prive |
 

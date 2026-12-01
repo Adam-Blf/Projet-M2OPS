@@ -39,7 +39,7 @@ kubectl -n m2ops create job --from=cronjob/clean clean-verif
 Puis ouvrir Grafana (`http://servemilien:30300`) : le tableau de bord « La gazette,
 supervision » s'ouvre à l'accueil, la ligne « Les sources » se remplit, la ligne « La
 machine » montre le CPU, la mémoire et le disque. L'édition publique est sur
-`http://servemilien:30080`, la première sort le lendemain à 6 h 50.
+`https://servemilien.tail1431b2.ts.net:8443/` (HTTPS, certificat Tailscale, réseau Tailscale seulement), la première sort le lendemain à 6 h 50.
 
 ## Revenir en arrière
 
