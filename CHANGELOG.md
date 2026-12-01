@@ -2,6 +2,15 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.3.1] - 2026-12-01 - Les autres pays a l'international
+
+### Corrige
+- Les legislatives espagnoles sortaient en Politique : 21 etiquettes RSS International contre
+  11 Politique, mais aucune a 40 %, et l'etiquette « Espagne » ne menait nulle part. La regle
+  International passe avant Politique et reconnait les pays les plus cites ; une avance d'une
+  fois et demie sur la deuxieme etiquette (3 votes au moins) suffit desormais, avant le repli
+  sur le centre de rubrique.
+
 ## [1.3.0] - 2026-12-01 - Une histoire par sujet, des rubriques, un resume
 
 ### Ajoute
