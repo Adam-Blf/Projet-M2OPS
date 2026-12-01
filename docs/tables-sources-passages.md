@@ -60,3 +60,7 @@ FROM sources WHERE echecs_consecutifs > 0 ORDER BY echecs_consecutifs DESC;
 La table `passages` vient de la branche `dev_emilien` (30/11). À la fusion, son schéma est
 passé dans une migration versionnée, et l'écriture de `sources` est restée celle de
 `src/sources_state.py`, déjà en place sur `main` : une seule source de vérité par table.
+
+La base de production, créée par la V1, gardait l'ancienne table `sources` : la migration
+`009_sources_depuis_v1.sql` la remet au schéma de 002 sans rien supprimer (incident du
+01/12, `docs/journal.md`).

@@ -3,6 +3,20 @@
 Une entrée par incident ou par geste d'exploitation : date, ce qui s'est passé, ce qu'on a
 fait, ce qu'on a changé. La plus récente en haut.
 
+## 2026-12-01 - Collecte et nettoyage en erreur après le déploiement
+
+- **Ce qui s'est passé** : après `bin/tf apply`, les jobs `collector` et `clean` tombent en
+  `Error` : « column url_flux of relation sources does not exist », puis « column actif does
+  not exist ».
+- **Cause** : la base de production a été créée par la V1, dont la table `sources` avait
+  d'autres colonnes (`url`, `statut`, `dernier_passage`). La migration 002 fait
+  `CREATE TABLE IF NOT EXISTS` : elle a été sautée sans erreur, puis marquée appliquée.
+- **Ce qu'on a changé** : migration `009_sources_depuis_v1.sql`, qui ajoute les colonnes de
+  002, reprend `url`, `dernier_succes` et `erreur` de la V1 et lève le `NOT NULL` des
+  colonnes V1. Rien n'est supprimé. Test `tests/test_migration_v1.py`, qui rejoue le schéma
+  exact de la production : rouge sans la 009, vert avec. Les jobs tirent `:main` à chaque
+  passage, la migration s'applique d'elle-même à la collecte suivante.
+
 ## 2026-12-01 - Premier déploiement de la v1.2.0 : Grafana ne démarre pas
 
 - **Ce qui s'est passé** : Emilien lance `bin/tf apply` sur `servemilien`. Les CronJobs
