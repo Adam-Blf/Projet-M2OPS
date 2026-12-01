@@ -2,6 +2,15 @@
 
 Format inspire de Keep a Changelog, versions en semver (`pyproject.toml` fait foi).
 
+## [1.2.2] - 2026-12-01 - Base de production issue de la V1
+
+### Corrige
+- Collecte et nettoyage en erreur en production (`url_flux`, puis `actif` absents) : la
+  table `sources` venait de la V1 et la migration 002, en `CREATE TABLE IF NOT EXISTS`,
+  l'avait sautee. Migration `009_sources_depuis_v1.sql` (ajout des colonnes, reprise des
+  donnees V1, rien de supprime), test `tests/test_migration_v1.py` sur le schema exact de
+  la production.
+
 ## [1.2.1] - 2026-12-01 - Grafana demarre sans webhook
 
 ### Corrige
